@@ -598,3 +598,171 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; }
   .paper { box-shadow: none; padding: 0; border: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: .01s !important; } }
+
+/* ==========================================================================
+   PHONE LAYOUT — fewer elements, bigger tap targets
+   ========================================================================== */
+.quick, .summary-strip, .sec, .attn, .dot-badge { display: none; }
+@media (max-width: 760px) {
+  body { font-size: 15px; }
+  .page-actions { display: none; }
+  .topbar { padding: 14px 0 12px; }
+  .page-title h1 { font-size: 22px; }
+  .page-title p { font-size: 13px; }
+  .new-wrap .btn.primary { width: 44px; height: 44px; padding: 0; border-radius: 12px; }
+  .new-wrap .btn.primary .ic { width: 22px; height: 22px; }
+  .menu { min-width: 250px; }
+  .menu button { padding: 12px; font-size: 15px; }
+
+  /* bottom nav */
+  .bottom-nav a { position: relative; font-size: 11.5px; padding: 6px 4px; }
+  .dot-badge { display: block; position: absolute; top: 4px; left: calc(50% + 7px); width: 8px; height: 8px; border-radius: 50%; background: var(--red); border: 2px solid var(--surface); }
+
+  /* cards & lists */
+  .card { padding: 14px 16px; }
+  .card.flush { padding: 4px 8px; }
+  .card-h { margin-bottom: 6px; }
+  .row { padding: 13px 6px; gap: 12px; min-height: 60px; }
+  .row .t { font-size: 15px; }
+  .row .s { font-size: 13px; }
+  .row > .chip { flex-shrink: 0; }
+  .thumb-car.sm { width: 54px; height: 36px; border-radius: 8px; }
+  .sec { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 22px 4px 8px; text-transform: uppercase; letter-spacing: .05em; }
+
+  /* dashboard */
+  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .qa { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 6px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: 14px; cursor: pointer; box-shadow: var(--shadow); }
+  .qa .ic { width: 24px; height: 24px; color: var(--accent-text); }
+  .qa:active { background: var(--accent-soft); }
+  .summary-strip { display: grid; grid-template-columns: 1fr 1fr; padding: 0; }
+  .summary-strip > div { padding: 14px 16px; }
+  .summary-strip > div + div { border-left: 1px solid var(--border); }
+  .summary-strip span { display: block; font-size: 13px; color: var(--muted); }
+  .summary-strip b { font-size: 21px; font-variant-numeric: tabular-nums; }
+  .attn { display: block; padding: 0; border-color: var(--amber-line); background: var(--amber-soft); }
+  .attn summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; color: var(--amber-text); }
+  .attn summary::-webkit-details-marker { display: none; }
+  .attn[open] summary .ic.sm { transform: rotate(90deg); }
+  .attn .list { background: var(--surface); padding: 2px 10px; border-top: 1px solid var(--amber-line); border-radius: 0 0 var(--radius) var(--radius); }
+
+  /* vehicle page */
+  .hero-stage { min-height: 150px; padding: 16px; }
+  .hero-stage .car-svg { width: 72%; }
+  .hero-stats .hstat:nth-child(2), .hero-stats .hstat:nth-child(3) { display: none; }
+  .hero-info { padding: 14px 16px; gap: 12px; }
+  .hero-info > .flex:first-child .muted { display: none; }
+  .tabs { width: 100%; }
+  .tabs button { flex: 1; padding: 9px 10px; }
+  .insp .ph-row .ph:nth-child(n+4) { display: none; }
+  .insp-meta { gap: 12px; }
+
+  /* contract: actions first */
+  .contract-side { order: -1; }
+  .contract-layout { display: flex; flex-direction: column; }
+  .contract-side > .glass:last-child { display: none; }
+
+  /* issues */
+  .full-tabs { display: flex; }
+  .issue { margin-top: 10px; padding: 14px; }
+
+  /* customer page */
+  .page .glass.card > .flex { gap: 12px; }
+  .two-col { gap: 12px; }
+
+  .kpis.three .kpi .sub { display: none; }
+}
+
+/* ==========================================================================
+   MOTION — subtle, quick, and off for people who prefer reduced motion
+   ========================================================================== */
+:root { --ease: cubic-bezier(.2, .8, .2, 1); --spring: cubic-bezier(.34, 1.4, .64, 1); }
+
+/* page enter: sections rise in one after another */
+.page.enter > *, .page.enter .grid > *, .page.enter .stack > * { animation: rise .5s var(--ease) backwards; }
+.page.enter > *:nth-child(2) { animation-delay: .05s; }
+.page.enter > *:nth-child(3) { animation-delay: .1s; }
+.page.enter > *:nth-child(4) { animation-delay: .15s; }
+.page.enter > *:nth-child(5) { animation-delay: .2s; }
+.page.enter > *:nth-child(n+6) { animation-delay: .25s; }
+.page.enter .grid > *:nth-child(2), .page.enter .stack > *:nth-child(2) { animation-delay: .06s; }
+.page.enter .grid > *:nth-child(3), .page.enter .stack > *:nth-child(3) { animation-delay: .12s; }
+.page.enter .grid > *:nth-child(n+4) { animation-delay: .18s; }
+.row.stagger { animation: slide-in .42s var(--ease) backwards; animation-delay: calc(.12s + var(--i) * .035s); }
+.page.soft { animation: soft .25s ease-out; }
+.topbar .page-title { animation: rise .4s var(--ease) backwards; }
+.login-copy, .login-card, .sign-card { animation: rise .6s var(--ease) backwards; }
+.login-card { animation-delay: .1s; }
+.acct { animation: rise .5s var(--ease) backwards; }
+.acct:nth-child(1) { animation-delay: .2s; } .acct:nth-child(2) { animation-delay: .28s; }
+.feat { animation: rise .5s var(--ease) backwards; }
+.feat:nth-child(1) { animation-delay: .15s; } .feat:nth-child(2) { animation-delay: .2s; } .feat:nth-child(3) { animation-delay: .25s; }
+.feat:nth-child(4) { animation-delay: .3s; } .feat:nth-child(5) { animation-delay: .35s; } .feat:nth-child(6) { animation-delay: .4s; }
+.success-ic { animation: pop-in .5s var(--spring) .1s backwards; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@keyframes soft { from { opacity: .35; } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+
+/* press feedback */
+.btn, .qa, .acct, .row[data-go], .row[data-action], .tabs button, .seg span, .bottom-nav a, .vcard, .pslot, .tenant {
+  transition: transform .18s var(--ease), background-color .18s, border-color .18s, color .18s, box-shadow .2s;
+}
+.btn:active, .qa:active, .acct:active, .tenant:active { transform: scale(.97); }
+.row[data-go]:active, .row[data-action]:active { transform: scale(.985); }
+.bottom-nav a:active .ic { transform: scale(.85); }
+.bottom-nav a .ic { transition: transform .2s var(--spring); }
+.bottom-nav a.active .ic { transform: translateY(-1px); }
+.vcard:hover { transform: translateY(-3px); }
+.vcard .car-svg { transition: transform .5s var(--ease); }
+.vcard:hover .car-svg { transform: translateX(6px); }
+.tabs button.on, .seg input:checked + span { animation: tab-on .25s var(--ease); }
+@keyframes tab-on { from { transform: scale(.94); } }
+
+/* modal: fade + scale on desktop, bottom sheet on phone, with closing animation */
+.modal-backdrop { animation: fade .2s ease-out both; }
+.modal { animation: modal-in .28s var(--ease) backwards; }
+.modal-backdrop.closing { animation: fade-out .2s ease-in both; }
+.modal-backdrop.closing .modal { animation: modal-out .2s ease-in both; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@keyframes modal-out { to { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes fade-out { to { opacity: 0; } }
+
+/* menu + dropdowns */
+.menu.open { animation: menu-in .18s var(--ease) backwards; transform-origin: top right; }
+@keyframes menu-in { from { opacity: 0; transform: scale(.95) translateY(-4px); } }
+.menu.open button { animation: rise .25s var(--ease) backwards; }
+.menu.open button:nth-child(2) { animation-delay: .03s; } .menu.open button:nth-child(3) { animation-delay: .06s; }
+.menu.open button:nth-child(4) { animation-delay: .09s; } .menu.open button:nth-child(5) { animation-delay: .12s; }
+
+/* attention panel expand */
+.attn[open] .list { animation: rise .3s var(--ease) backwards; }
+.attn summary .ic.sm { transition: transform .25s var(--ease); }
+
+/* bars & photos */
+.ubar i, .fuel i { animation: grow .8s var(--ease) backwards; transform-origin: left; }
+@keyframes grow { from { transform: scaleX(0); } }
+.chart rect { animation: bar-up .7s var(--ease) backwards; transform-box: fill-box; transform-origin: bottom; }
+.chart rect:nth-of-type(2n) { animation-delay: .05s; }
+@keyframes bar-up { from { transform: scaleY(0); } }
+.pslot img, .ph.real img { animation: soft .35s ease-out; }
+
+/* toasts */
+.toast { animation: toast-in .35s var(--spring) backwards; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+
+/* sidebar drawer + scrim on phone */
+.scrim.open { animation: fade .25s ease-out both; }
+
+@media (max-width: 760px) {
+  .modal { animation: sheet-in .34s var(--ease) backwards; border-radius: 20px 20px 0 0; width: 100%; max-height: 92vh; padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  .modal::before { content: ''; display: block; width: 40px; height: 4px; border-radius: 4px; background: var(--border-strong); margin: -6px auto 12px; }
+  .modal-backdrop { padding: 0; place-items: end stretch; }
+  .modal-backdrop.closing .modal { animation: sheet-out .22s ease-in both; }
+  @keyframes sheet-in { from { transform: translateY(100%); } }
+  @keyframes sheet-out { to { transform: translateY(100%); } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
