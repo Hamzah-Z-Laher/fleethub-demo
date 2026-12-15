@@ -180,7 +180,7 @@ const SEED = {
       { make: 'Toyota', model: 'Corolla Quest', year: 2021, colour: 'White', plate: 'JK 42 PL GP', body: 'sedan', type: 'rental', rate: 450, deposit: 2500, odo: 68200, licDays: 19, sinceService: 9100, insurance: 1150, loc: 'Sandton City, Sandton' },
       { make: 'Volkswagen', model: 'Polo Vivo', year: 2022, colour: 'Silver', plate: 'HT 18 ZW GP', body: 'hatch', type: 'rental', rate: 420, deposit: 2500, odo: 41300, licDays: 133, sinceService: 7400, insurance: 1080, loc: 'Rosebank Mall, Rosebank' },
       { make: 'Suzuki', model: 'Swift', year: 2023, colour: 'Red', plate: 'LM 07 RX GP', body: 'hatch', type: 'rental', rate: 380, deposit: 2000, odo: 21900, licDays: 241, sinceService: 4200, insurance: 960, loc: 'Mall of Africa, Midrand' },
-      { make: 'Toyota', model: 'Fortuner', year: 2020, colour: 'Black', plate: 'FV 55 KD GP', body: 'suv', type: 'rental', rate: 950, deposit: 5000, odo: 112400, licDays: 88, sinceService: 12800, insurance: 1890, loc: 'Auto workshop, Randburg', maintenance: true },
+      { make: 'Toyota', model: 'Fortuner', year: 2020, colour: 'Black', plate: 'FV 55 KD GP', body: 'suv', type: 'rental', rate: 950, deposit: 5000, odo: 112400, licDays: 88, sinceService: 12800, insurance: 1890, loc: 'Fourways Mall, Fourways' },
       { make: 'Hyundai', model: 'Grand i10', year: 2022, colour: 'Blue', plate: 'KX 91 BN GP', body: 'hatch', type: 'rental', rate: 350, deposit: 2000, odo: 35800, licDays: 302, sinceService: 14550, insurance: 890, loc: 'OR Tambo Airport, Kempton Park' },
     ],
     customers: [
@@ -196,11 +196,11 @@ const SEED = {
       ['Zanele Mahlangu', '062 877 4301', '12 Bree St, Johannesburg CBD'],
     ],
     issues: [
-      { v: 3, title: 'Clutch slipping under load', desc: 'Customer reported clutch slipping on the N1. Booked in at workshop for a clutch kit replacement.', priority: 'high', status: 'in_progress', daysAgo: 3, cost: 8650, blocks: true },
-      { v: 1, title: 'Windscreen chip, passenger side', desc: 'Small chip noticed at check-in. Get a repair quote before it spreads.', priority: 'medium', status: 'open', daysAgo: 6, cost: 0 },
-      { v: 0, title: 'Licence disc renewal due', desc: 'Disc expires soon. Renew at the licensing department.', priority: 'medium', status: 'open', daysAgo: 2, cost: 0 },
-      { v: 4, title: 'Service light on', desc: 'Due for the 15 000 km service. Book with dealer.', priority: 'medium', status: 'open', daysAgo: 1, cost: 0 },
-      { v: 2, title: 'Scratch on rear bumper', desc: 'New scratch found at check-in, not on check-out photos. R1 200 deducted from deposit.', priority: 'low', status: 'resolved', daysAgo: 21, cost: 1200 },
+      ['Dent on driver door', 'Customer says it happened in a parking lot. Getting a panel beater quote.', 'high', 'open', 3800],
+      ['Scratch on rear bumper', 'Not on the check-out photos. Customer agreed to pay from deposit.', 'medium', 'open', 1200],
+      ['Windscreen chip, passenger side', 'Small stone chip. Repair before it spreads.', 'low', 'open', 450],
+      ['Cigarette smell inside', 'Smoking is not allowed. R500 cleaning fee taken from deposit.', 'medium', 'resolved', 500],
+      ['Returned with quarter tank', 'Contract says full tank. Fuel charged from deposit.', 'low', 'resolved', 650],
     ],
   },
   mohammed: {
@@ -217,9 +217,8 @@ const SEED = {
       ['Nandi Ngcobo', '061 745 3388', '16 Jan Hofmeyr Rd, Westville'],
     ],
     issues: [
-      { v: 0, title: 'Aircon not blowing cold', desc: 'Passengers complained on the airport run. Needs a regas.', priority: 'high', status: 'open', daysAgo: 2, cost: 0 },
-      { v: 0, title: 'Sliding door rattle', desc: 'Rattle on the rear sliding door over bumps. Mechanic adjusting the runner.', priority: 'low', status: 'in_progress', daysAgo: 9, cost: 450 },
-      { v: 1, title: 'Tyre pressure warning', desc: 'Front-left slow puncture, plugged at the tyre shop.', priority: 'low', status: 'resolved', daysAgo: 12, cost: 180 },
+      ['Kerbed front-left rim', 'Scuffed rim, not on check-out photos. Quote requested.', 'medium', 'open', 900],
+      ['Sand all over the interior', 'Beach trip. Valet booked and charged to customer.', 'low', 'resolved', 350],
     ],
   },
 };
@@ -345,9 +344,13 @@ function buildTenant(cfg) {
     if (old) { old.customerId = flagged.id; const k = t.contracts.find(x => x.id === old.contractId); if (k) k.signerName = flagged.name; }
   }
 
-  cfg.issues.forEach(i => {
-    const v = t.vehicles[i.v];
-    t.issues.push({ id: id('x'), vehicleId: v.id, title: i.title, description: i.desc, priority: i.priority, status: i.status, createdAt: iso(addDays(-i.daysAgo)), cost: i.cost, blocks: !!i.blocks, resolvedAt: i.status === 'resolved' ? iso(addDays(-i.daysAgo + 2)) : null });
+  // issues are reported at the check-in (return) of a rental
+  const returns = t.rentals.filter(x => x.status === 'completed').sort((a, b) => b.end.localeCompare(a.end));
+  cfg.issues.forEach(([title, desc, priority, status, cost], n) => {
+    const r = returns[n * 2 + (status === 'resolved' ? 6 : 0)] || returns[n];
+    const ins = t.inspections.find(i => i.rentalId === r.id && i.type === 'in');
+    if (ins) ins.notes = title + '. ' + ins.notes;
+    t.issues.push({ id: id('x'), vehicleId: r.vehicleId, rentalId: r.id, customerId: r.customerId, inspectionId: ins ? ins.id : null, title, description: desc, priority, status, createdAt: r.end, cost, resolvedAt: status === 'resolved' ? iso(addDays(2, parse(r.end))) : null });
   });
   t.vehicles.forEach(v => { if (v._maint) v.location = cfg.vehicles.find(x => x.plate === v.plate).loc; delete v._maint; });
   return t;
@@ -387,7 +390,6 @@ const nextRental = (t, vid) => t.rentals.filter(r => r.vehicleId === vid && r.st
 const vName = v => v ? `${v.make} ${v.model}` : '';
 
 function vStatus(t, v) {
-  if (t.issues.some(i => i.vehicleId === v.id && i.blocks && i.status !== 'resolved')) return { key: 'maintenance', label: 'In workshop', cls: 'amber' };
   if (v.type === 'shuttle') return { key: 'shuttle', label: 'Shuttle duty', cls: 'violet' };
   const a = activeRental(t, v.id);
   if (a) return a.end < TODAY_ISO ? { key: 'overdue', label: 'Overdue', cls: 'red' } : { key: 'rented', label: 'Rented', cls: 'blue' };
@@ -396,6 +398,38 @@ function vStatus(t, v) {
 const K_STATUS = { draft: ['Draft', 'grey'], sent: ['Awaiting signature', 'amber'], signed: ['Signed', 'green'] };
 const R_STATUS = { upcoming: ['Booked', 'violet'], active: ['On rent', 'blue'], completed: ['Completed', 'grey'] };
 const P_CLS = { high: 'red', medium: 'amber', low: 'blue' };
+
+/* ---------- Cartrack (dummy) ----------
+   In the real build this comes from the Cartrack API. Here it is generated
+   from the vehicle id so it stays the same between refreshes. */
+const PLACES = {
+  Johannesburg: [['Sandton City', 58, 32], ['Rosebank', 44, 46], ['Midrand, N1 North', 62, 14], ['Fourways', 30, 22], ['OR Tambo Airport', 84, 56], ['Soweto', 18, 74], ['Randburg', 34, 38], ['Melrose Arch', 52, 44]],
+  Durban: [['King Shaka Airport', 70, 12], ['Umhlanga Rocks', 62, 34], ['Gateway, Umhlanga', 54, 30], ['Durban CBD', 48, 66], ['Westville', 28, 58], ['Ballito', 80, 6], ['uShaka Marine World', 54, 78]],
+};
+function tracker(t, v) {
+  const r = rng(hue(v.id + v.plate) * 97 + TODAY.getDate());
+  const pick = a => a[Math.floor(r() * a.length)];
+  const places = PLACES[t.city] || PLACES.Johannesburg;
+  const a = activeRental(t, v.id);
+  const busy = !!a || v.type === 'shuttle';
+  const hr = new Date().getHours();
+  const moving = busy && hr >= 6 && hr <= 21 && r() < 0.55;
+  const idx = Math.max(0, t.vehicles.indexOf(v));
+  const p = places[(idx * 3 + (busy ? TODAY.getDate() : 1)) % places.length]; // every car gets its own spot
+  const daysOut = a ? Math.max(0, diffDays(a.start, TODAY_ISO)) : 0;
+  const odometer = v.odometer + (a ? daysOut * (70 + Math.floor(r() * 80)) : 0);
+  const kmToday = busy ? 12 + Math.floor(r() * 140) : 0;
+  const events = [];
+  if (a && r() < 0.55) events.push({ icon: 'gauge', cls: 'red', t: `Speeding: ${118 + Math.floor(r() * 30)} km/h`, s: 'N1 · 120 zone', when: 'Yesterday, 17:42' });
+  if (a && r() < 0.35) events.push({ icon: 'pin', cls: 'amber', t: `Left ${t.city === 'Durban' ? 'KwaZulu-Natal' : 'Gauteng'}`, s: 'Geofence alert', when: 'Today, 07:15' });
+  if (busy && r() < 0.4) events.push({ icon: 'alert', cls: 'amber', t: 'Harsh braking', s: p[0], when: 'Today, 08:03' });
+  if (!busy) events.push({ icon: 'check', cls: 'green', t: 'Parked at base', s: 'Ignition off since return', when: 'Today' });
+  const trips = busy ? Array.from({ length: 2 + Math.floor(r() * 2) }, (_, n) => { const from = pick(places), to = pick(places); const h = 7 + n * 4 + Math.floor(r() * 3); return { from: from[0], to: to[0], start: `${pad(h)}:${pad(Math.floor(r() * 60))}`, km: 6 + Math.floor(r() * 40), max: 60 + Math.floor(r() * 65) }; }) : [];
+  return { place: p[0], x: Math.min(94, Math.max(6, p[1] + (idx % 3 - 1) * 4)), y: Math.min(90, Math.max(8, p[2] + (idx % 2 ? 5 : -3))), moving, speed: moving ? 40 + Math.floor(r() * 70) : 0, ignition: moving, updated: 1 + Math.floor(r() * 4), odometer, kmToday, events, trips, battery: (12.4 + r() * 0.4).toFixed(1) };
+}
+function trackerMap(t, list, big) {
+  return `<div class="map ${big ? 'big' : ''}">${list.map(({ v, tr }) => `<a class="mpin ${tr.moving ? 'moving' : ''}" href="#/vehicle/${v.id}" data-tab-go="tracker" style="left:${tr.x}%;top:${tr.y}%"><span class="mdot"></span>${big ? `<span class="mlabel">${esc(v.plate)}</span>` : ''}</a>`).join('')}</div>`;
+}
 
 /* ---------- metrics (reports) ---------- */
 function metrics(t, vid, key) {
@@ -432,10 +466,10 @@ function logActivity(t, icon, cls, text, go) { t.activity.push({ ts: nowTs(), ic
    ========================================================================== */
 const NAV = [
   ['dashboard', 'Dashboard', 'dashboard'], ['vehicles', 'Vehicles', 'car'], ['rentals', 'Rentals', 'file'], ['customers', 'Customers', 'users'],
-  ['issues', 'Issues', 'alert'], ['trips', 'Shuttle trips', 'route'], ['reports', 'Reports', 'chart'],
+  ['issues', 'Issues', 'alert'], ['trips', 'Shuttle trips', 'route'], ['map', 'Live map', 'pin'], ['reports', 'Reports', 'chart'],
 ];
 const NEW_ITEMS = t => [
-  ['new-rental', 'New rental', 'calendar'], ['new-inspection', 'Check-out / check-in', 'camera'], ['new-issue', 'Log an issue', 'alert'],
+  ['new-rental', 'New rental', 'calendar'], ['new-inspection', 'Check-out / check-in', 'camera'],
   ['new-customer', 'Add customer', 'users'], ...(hasShuttle(t) ? [['new-trip', 'Log shuttle trip', 'route']] : []),
 ];
 
@@ -486,7 +520,7 @@ function shell(t, page, out) {
   const openI = t.issues.filter(i => i.status !== 'resolved').length;
   const nav = NAV.filter(n => n[0] !== 'trips' || hasShuttle(t)).map(([k, l, i]) =>
     `<a href="#/${k}" class="${navKey === k ? 'active' : ''}">${ic(i)}<span>${l}</span>${k === 'issues' && openI ? `<em class="badge">${openI}</em>` : ''}${k === 'rentals' && awaiting ? `<em class="badge">${awaiting}</em>` : ''}</a>`).join('');
-  const inMore = ['issues', 'reports', 'trips'].includes(navKey);
+  const inMore = ['issues', 'reports', 'trips', 'map'].includes(navKey);
   const bottom = [['dashboard', 'Home', 'home'], ['vehicles', 'Cars', 'car'], ['rentals', 'Rentals', 'file'], ['customers', 'Clients', 'users']]
     .map(([k, l, i]) => `<a href="#/${k}" class="${navKey === k ? 'active' : ''}">${ic(i)}<span>${l}</span>${k === 'rentals' && awaiting ? '<i class="dot-badge"></i>' : ''}</a>`).join('')
     + `<a href="#" data-action="open-sidebar" class="${inMore ? 'active' : ''}">${ic('menu')}<span>More</span>${openI ? '<i class="dot-badge"></i>' : ''}</a>`;
@@ -494,7 +528,7 @@ function shell(t, page, out) {
     <div class="scrim" id="scrim" data-action="close-sidebar"></div>
     <aside class="sidebar glass" id="sidebar">
       <a class="brand" href="#/dashboard"><span class="brand-mark">${ic('car')}</span>${APP_NAME}<span class="tag">Demo</span></a>
-      <button class="tenant" data-action="switch-tenant" title="Switch business">${avatar(t.owner)}<span class="grow"><b>${esc(t.name)}</b><small>${esc(t.city)} · ${t.vehicles.length} vehicles</small></span>${ic('swap')}</button>
+      <div class="tenant">${avatar(t.owner)}<span class="grow"><b>${esc(t.name)}</b><small>${esc(t.city)} · ${t.vehicles.length} vehicles</small></span></div>
       <nav class="nav">${nav}</nav>
       <div class="side-foot">
         <button class="btn ghost sm" data-action="toggle-theme">${ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')}${document.documentElement.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
@@ -589,6 +623,7 @@ PAGES.dashboard = t => {
     const ns = v.lastServiceOdo + SERVICE_INTERVAL - v.odometer;
     if (ns <= 1500) alerts.push({ cls: ns <= 500 ? 'red' : 'amber', icon: 'wrench', t: `Service due · ${vName(v)}`, s: ns <= 0 ? `Overdue by ${fmtKm(-ns)}` : `In ${fmtKm(ns)}`, go: `#/vehicle/${v.id}` });
   });
+  t.vehicles.forEach(v => { tracker(t, v).events.filter(e => e.cls !== 'green' && e.icon !== 'alert').forEach(e => alerts.push({ cls: e.cls, icon: e.icon, t: `${e.t} · ${vName(v)}`, s: `Cartrack · ${e.when}`, go: `#/vehicle/${v.id}`, tab: 'tracker' })); });
   t.contracts.filter(k => k.status !== 'signed').forEach(k => {
     const r = t.rentals.find(x => x.id === k.rentalId);
     if (r && r.start <= in7) alerts.push({ cls: 'amber', icon: 'pen', t: `Unsigned contract · ${k.number}`, s: `${k.signerName}, pickup ${rel(r.start)}`, go: `#/contract/${k.id}` });
@@ -610,7 +645,7 @@ PAGES.dashboard = t => {
         <div><span>Cars out</span><b>${active.length}/${rentalCars.length}</b></div>
       </div>
       ${alerts.length ? `<details class="glass card mt attn"><summary>${ic('bell')}<span class="grow"><b>${alerts.length} thing${alerts.length > 1 ? 's' : ''} need${alerts.length > 1 ? '' : 's'} attention</b></span>${ic('chev', 'sm')}</summary>
-        <div class="list" style="margin-top:8px">${alerts.map(a => `<div class="row" data-go="${a.go}"><div class="grow"><div class="t">${esc(a.t)}</div><div class="s">${esc(a.s)}</div></div></div>`).join('')}</div></details>` : ''}
+        <div class="list" style="margin-top:8px">${alerts.map(a => `<div class="row" data-go="${a.go}"${a.tab ? ` data-tab-go="${a.tab}"` : ''}><div class="grow"><div class="t">${esc(a.t)}</div><div class="s">${esc(a.s)}</div></div></div>`).join('')}</div></details>` : ''}
       <h2 class="sec">Next 2 days</h2>
       <div class="glass card flush"><div class="list">${today.length ? today.map(e => { const v = veh(t, e.r.vehicleId), c = cust(t, e.r.customerId);
         return `<div class="row" data-action="new-inspection" data-rid="${e.r.id}" data-type="${e.kind === 'Pickup' ? 'out' : 'in'}"><div class="ricon ${e.cls}">${ic(e.icon)}</div><div class="grow"><div class="t">${esc(e.kind)}: ${esc(c.name)}</div><div class="s">${esc(vName(v))} · ${rel(e.d)}</div></div>${ic('chev', 'sm faint')}</div>`; }).join('') : `<div class="empty">Nothing in the next 2 days</div>`}</div></div>
@@ -623,7 +658,7 @@ PAGES.dashboard = t => {
   <div class="grid kpis three">
     ${kpi(`Income · ${MONTHS_LONG[TODAY.getMonth()]}`, `<span data-count="${Math.round(m.income)}" data-money>${money(m.income)}</span>`, `${money(prev.income)} in ${monthLabel(prevKey)}${m.trips ? ` · ${m.trips} shuttle trips` : ''}`, 'wallet', 'var(--accent)')}
     ${kpi('Cars on rent', `${active.length}<span class="faint" style="font-size:18px"> / ${rentalCars.length}</span>`, `${rentalCars.length - active.length} rental cars at base or in workshop`, 'car', 'var(--blue)')}
-    ${kpi('Open issues', openIssues.length, `${openIssues.filter(i => i.priority === 'high').length} high priority`, 'alert', 'var(--red)')}
+    ${kpi('Open issues', openIssues.length, 'reported on car returns', 'alert', 'var(--red)')}
   </div>
   <div class="grid two-col mt">
     <div class="stack">
@@ -643,7 +678,7 @@ PAGES.dashboard = t => {
     <div class="stack">
       <div class="glass card">
         <div class="card-h"><h3>${ic('bell')}Needs attention</h3>${chip(String(alerts.length), alerts.length ? 'amber' : 'green')}</div>
-        <div class="list">${alerts.length ? alerts.slice(0, 6).map(a => `<div class="row" data-go="${a.go}"><div class="ricon ${a.cls}">${ic(a.icon)}</div><div class="grow"><div class="t">${esc(a.t)}</div><div class="s">${esc(a.s)}</div></div></div>`).join('') : `<div class="empty">${ic('check')}All clear</div>`}</div>
+        <div class="list">${alerts.length ? alerts.slice(0, 6).map(a => `<div class="row" data-go="${a.go}"${a.tab ? ` data-tab-go="${a.tab}"` : ''}><div class="ricon ${a.cls}">${ic(a.icon)}</div><div class="grow"><div class="t">${esc(a.t)}</div><div class="s">${esc(a.s)}</div></div></div>`).join('') : `<div class="empty">${ic('check')}All clear</div>`}</div>
       </div>
     </div>
   </div>`;
@@ -678,7 +713,7 @@ PAGES.vehicle = (t, id) => {
   const licN = diffDays(TODAY_ISO, v.licenceExpiry);
   const a = activeRental(t, v.id);
   const shuttle = v.type === 'shuttle';
-  const tabs = [['overview', 'Overview'], ['inspections', 'Photos'], [shuttle ? 'trips' : 'rentals', shuttle ? 'Trips' : 'History'], ['issues', 'Issues']];
+  const tabs = [['overview', 'Info'], ['tracker', 'Tracker'], ['inspections', 'Photos'], [shuttle ? 'trips' : 'rentals', shuttle ? 'Trips' : 'History'], ['issues', 'Issues']];
   const insps = t.inspections.filter(i => i.vehicleId === v.id).sort((x, y) => (y.date + y.time).localeCompare(x.date + x.time));
   const issues = t.issues.filter(i => i.vehicleId === v.id);
   let body = '';
@@ -700,6 +735,26 @@ PAGES.vehicle = (t, id) => {
           <div class="flex" style="margin-top:10px"><button class="btn sm primary" data-action="new-inspection" data-rid="${a.id}" data-type="in">${ic('flag')}Check in</button><a class="btn sm" href="#/contract/${a.contractId}">${ic('file')}Contract</a></div></div>` : `<div class="glass card"><div class="card-h"><h3>${ic('camera')}Latest inspection</h3></div>${insps[0] ? inspectionCard(t, insps[0]) : `<div class="empty">No inspections yet</div>`}</div>`}
       </div>
     </div>`;
+  } else if (ui.vTab === 'tracker') {
+    const tr = tracker(t, v);
+    body = `<div class="grid two-col">
+      <div class="glass card"><div class="card-h"><h3>${ic('pin')}Live location</h3>${chip(tr.moving ? 'Moving' : 'Parked', tr.moving ? 'blue' : 'grey')}</div>
+        ${trackerMap(t, [{ v, tr }])}
+        <div class="tstats">
+          <div><span>Where</span><b>${esc(tr.place)}</b></div>
+          <div><span>Speed</span><b>${tr.speed} km/h</b></div>
+          <div><span>Driven today</span><b>${fmtKm(tr.kmToday)}</b></div>
+          <div><span>Odometer</span><b>${fmtKm(tr.odometer)}</b></div>
+        </div>
+        <p class="tiny" style="margin-top:10px">${ic('clock', 'sm')} Updated ${tr.updated} min ago · Ignition ${tr.ignition ? 'on' : 'off'} · Battery ${tr.battery} V · Demo data from Cartrack</p>
+      </div>
+      <div class="stack">
+        <div class="glass card"><div class="card-h"><h3>${ic('bell')}Alerts</h3></div>
+          <div class="list">${tr.events.map(e => `<div class="row"><div class="ricon ${e.cls}">${ic(e.icon)}</div><div class="grow"><div class="t">${esc(e.t)}</div><div class="s">${esc(e.s)} · ${esc(e.when)}</div></div></div>`).join('') || `<div class="empty">No alerts</div>`}</div></div>
+        <div class="glass card"><div class="card-h"><h3>${ic('route')}Trips today</h3></div>
+          <div class="list">${tr.trips.map(x => `<div class="row"><div class="grow"><div class="t">${esc(x.from)} → ${esc(x.to)}</div><div class="s">${x.start} · ${fmtKm(x.km)} · top speed ${x.max} km/h</div></div></div>`).join('') || `<div class="empty">No trips today</div>`}</div></div>
+      </div>
+    </div>`;
   } else if (ui.vTab === 'inspections') {
     body = `<div class="glass card"><div class="card-h"><h3>${ic('camera')}Inspections & photos</h3><div class="flex">
       ${shuttle ? '' : `<button class="btn sm" data-action="new-inspection" data-vid="${v.id}" data-type="out">${ic('key')}Check-out</button><button class="btn sm" data-action="new-inspection" data-vid="${v.id}" data-type="in">${ic('flag')}Check-in</button>`}
@@ -712,8 +767,7 @@ PAGES.vehicle = (t, id) => {
     const ts = t.trips.filter(x => x.vehicleId === v.id).sort((x, y) => (y.date + y.time).localeCompare(x.date + x.time)).slice(0, 40);
     body = `<div class="glass card"><div class="card-h"><h3>${ic('route')}Recent trips</h3><button class="btn sm" data-action="new-trip">${ic('plus')}Log trip</button></div>${tripTable(ts)}</div>`;
   } else if (ui.vTab === 'issues') {
-    body = `<div class="glass card"><div class="card-h"><h3>${ic('alert')}Issues & repairs</h3><button class="btn sm" data-action="new-issue" data-vid="${v.id}">${ic('plus')}Log issue</button></div>
-      <div class="list">${issues.length ? issues.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(i => `<div class="row"><div class="ricon ${P_CLS[i.priority]}">${ic(i.status === 'resolved' ? 'check' : 'alert')}</div><div class="grow"><div class="t">${esc(i.title)}</div><div class="s">${esc(i.description)}</div></div><div class="end">${chip(i.status === 'resolved' ? 'Resolved' : i.status === 'in_progress' ? 'In progress' : 'Open', i.status === 'resolved' ? 'green' : i.status === 'in_progress' ? 'blue' : 'amber')}<div class="s">${fmtShort(i.createdAt)}${i.cost ? ' · ' + money(i.cost) : ''}</div></div></div>`).join('') : `<div class="empty">${ic('check')}No issues logged</div>`}</div></div>`;
+    body = issues.length ? `<div class="issue-grid">${issues.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(i => issueCard(t, i)).join('')}</div>` : `<div class="glass card"><div class="empty">${ic('check')}No issues reported on returns</div></div>`;
   }
 
   const html = `
@@ -730,7 +784,6 @@ PAGES.vehicle = (t, id) => {
       <div class="flex">
         ${shuttle ? `<button class="btn primary sm" data-action="new-trip">${ic('route')}Log trip</button><button class="btn sm" data-action="new-inspection" data-vid="${v.id}" data-type="check">${ic('camera')}Weekly check</button>`
       : a ? `<button class="btn primary sm" data-action="new-inspection" data-rid="${a.id}" data-type="in">${ic('flag')}Check in</button>` : `<button class="btn primary sm" data-action="new-rental" data-vid="${v.id}">${ic('calendar')}New rental</button><button class="btn sm" data-action="new-inspection" data-vid="${v.id}" data-type="out">${ic('key')}Check out</button>`}
-        <button class="btn sm" data-action="new-issue" data-vid="${v.id}">${ic('alert')}Log issue</button>
       </div>
     </div>
   </div>
@@ -952,28 +1005,34 @@ PAGES.contract = (t, id) => {
 const signLink = (t, k) => `${location.href.split('#')[0]}#/sign/${t.id}.${k.id}`;
 
 /* ---------- issues ---------- */
+const SEV = { high: 'Serious', medium: 'Moderate', low: 'Minor' };
+function issueCard(t, i) {
+  const v = veh(t, i.vehicleId), c = i.customerId ? cust(t, i.customerId) : null;
+  const act = i.status === 'open'
+    ? `<button class="btn sm" data-action="issue-move" data-id="${i.id}" data-to="resolved">${ic('check')}Mark sorted</button>`
+    : `<button class="btn sm ghost" data-action="issue-move" data-id="${i.id}" data-to="open">Reopen</button>`;
+  return `<div class="issue">
+    <div class="flex" style="justify-content:space-between;flex-wrap:nowrap"><b>${esc(i.title)}</b>${chip(SEV[i.priority] || i.priority, P_CLS[i.priority])}</div>
+    <p style="margin-top:4px">${esc(i.description)}</p>
+    ${i.photo ? `<img src="${i.photo}" alt="" style="width:100%;border-radius:10px;margin-top:10px;max-height:180px;object-fit:cover">` : ''}
+    <div class="issue-meta">
+      <a href="#/vehicle/${v.id}">${ic('car', 'sm')}${esc(vName(v))}</a>
+      ${c ? `<a href="#/customer/${c.id}">${ic('users', 'sm')}${esc(c.name)}</a>` : ''}
+      <span>${ic('flag', 'sm')}Returned ${fmtShort(i.createdAt)}</span>
+      ${i.cost ? `<span>${ic('wallet', 'sm')}${money(i.cost)}</span>` : ''}
+    </div>
+    <div class="issue-f">${i.status === 'resolved' ? `<span class="small pos">${ic('check', 'sm')} Sorted ${i.resolvedAt ? fmtShort(i.resolvedAt) : ''}</span>` : '<span></span>'}${act}</div>
+  </div>`;
+}
 PAGES.issues = t => {
-  const cols = [['open', 'Open', 'var(--amber)'], ['in_progress', 'In progress', 'var(--blue)'], ['resolved', 'Resolved', 'var(--green)']];
-  const pr = { high: 0, medium: 1, low: 2 };
+  if (!['open', 'resolved'].includes(ui.iTab)) ui.iTab = 'open';
+  const list = t.issues.filter(i => i.status === ui.iTab).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const open = t.issues.filter(i => i.status === 'open').length;
   return {
-    title: 'Issues', sub: `${t.issues.filter(i => i.status !== 'resolved').length} open`,
-    actions: `<button class="btn" data-action="new-issue">${ic('plus')}<span>Log issue</span></button>`,
-    html: isMobile() ? `<div class="tabs full-tabs">${cols.map(([k, l]) => `<button class="${ui.iTab === k ? 'on' : ''}" data-action="itab" data-tab="${k}">${l} <em>${t.issues.filter(i => i.status === k).length}</em></button>`).join('')}</div>
-      <div class="mt">${t.issues.filter(i => i.status === ui.iTab).sort((a, b) => pr[a.priority] - pr[b.priority]).map(i => { const v = veh(t, i.vehicleId);
-        const next = ui.iTab === 'open' ? `<button class="btn sm" data-action="issue-move" data-id="${i.id}" data-to="in_progress">Start</button>` : ui.iTab === 'in_progress' ? `<button class="btn sm" data-action="issue-move" data-id="${i.id}" data-to="resolved">Resolve</button>` : '';
-        return `<div class="issue"><div class="flex" style="justify-content:space-between"><b>${esc(i.title)}</b>${chip(i.priority[0].toUpperCase() + i.priority.slice(1), P_CLS[i.priority])}</div><div class="issue-f" style="margin-top:6px"><span class="muted small">${esc(vName(v))} · ${fmtShort(i.createdAt)}</span>${next}</div></div>`; }).join('') || `<div class="empty">Nothing here</div>`}</div>` : `<div class="grid board">${cols.map(([k, l, c]) => {
-      const items = t.issues.filter(i => i.status === k).sort((a, b) => pr[a.priority] - pr[b.priority] || b.createdAt.localeCompare(a.createdAt));
-      return `<div class="col glass"><div class="col-h"><b><span class="dot" style="--d:${c}"></span>${l}</b><span class="muted small">${items.length}</span></div>
-      ${items.map(i => {
-        const v = veh(t, i.vehicleId);
-        const next = k === 'open' ? `<button class="btn sm" data-action="issue-move" data-id="${i.id}" data-to="in_progress">${ic('wrench')}Start</button>` : k === 'in_progress' ? `<button class="btn sm" data-action="issue-move" data-id="${i.id}" data-to="resolved">${ic('check')}Resolve</button>` : `<button class="btn sm ghost" data-action="issue-move" data-id="${i.id}" data-to="open">Reopen</button>`;
-        return `<div class="issue"><div class="flex" style="justify-content:space-between">${chip(i.priority[0].toUpperCase() + i.priority.slice(1), P_CLS[i.priority])}<span class="plate" style="font-size:10.5px">${esc(v.plate)}</span></div>
-          <h4>${esc(i.title)}</h4><p>${esc(i.description)}</p>
-          ${i.photo ? `<img src="${i.photo}" alt="" style="width:100%;border-radius:10px;margin-top:10px;max-height:160px;object-fit:cover">` : ''}
-          ${i.blocks && k !== 'resolved' ? `<div class="small neg" style="margin-top:8px">● Vehicle off the road</div>` : ''}
-          <div class="issue-f"><span class="muted small">${esc(vName(v))} · ${fmtShort(i.createdAt)}${i.cost ? ' · ' + money(i.cost) : ''}</span>${next}</div></div>`;
-      }).join('') || `<div class="empty small">Nothing here</div>`}</div>`;
-    }).join('')}</div>`,
+    title: 'Issues', sub: `${open} open · reported when cars come back`,
+    html: `<div class="tabs">${[['open', 'Open'], ['resolved', 'Sorted']].map(([k, l]) => `<button class="${ui.iTab === k ? 'on' : ''}" data-action="itab" data-tab="${k}">${l} <em>${t.issues.filter(i => i.status === k).length}</em></button>`).join('')}</div>
+      <div class="issue-grid mt">${list.map(i => issueCard(t, i)).join('') || `<div class="glass card"><div class="empty">${ic('check')}Nothing here</div></div>`}</div>
+      <div class="info-box mt" style="background:var(--surface-2);border-color:var(--border);color:var(--muted)">${ic('flag')}<span>Issues are logged during <b>check-in</b>: when a car comes back, tick "Something's wrong" and it lands here, linked to the car and the customer.</span></div>`,
   };
 };
 
@@ -1068,13 +1127,23 @@ PAGES.reports = t => {
   };
 };
 
+PAGES.map = t => {
+  const list = t.vehicles.map(v => ({ v, tr: tracker(t, v) }));
+  const moving = list.filter(x => x.tr.moving).length;
+  return {
+    title: 'Live map', sub: `${moving} moving · ${list.length - moving} parked · via Cartrack (demo)`,
+    html: `<div class="glass card">${trackerMap(t, list, true)}</div>
+      <div class="glass card mt flush"><div class="list">${list.map(({ v, tr }) => `<div class="row" data-go="#/vehicle/${v.id}" data-tab-go="tracker"><span class="sdot ${tr.moving ? 'on' : ''}"></span><div class="grow"><div class="t">${esc(vName(v))} <span class="plate" style="font-size:10.5px;margin-left:4px">${esc(v.plate)}</span></div><div class="s">${esc(tr.place)} · ${tr.moving ? tr.speed + ' km/h' : 'parked'}</div></div>${tr.events.some(e => e.cls === 'red') ? chip('Speeding', 'red') : ''}${ic('chev', 'sm faint')}</div>`).join('')}</div></div>`,
+  };
+};
+
 function notFound(msg) { return { title: msg, back: '#/dashboard', html: `<div class="glass card"><div class="empty">${ic('search')}${esc(msg)}</div></div>` }; }
 
 /* ==========================================================================
    LOGIN & CUSTOMER SIGNING PAGE
    ========================================================================== */
 function renderLogin() {
-  const feats = [['camera', 'Check-out photos'], ['pen', 'E-sign contracts'], ['search', 'Searchable clients'], ['chart', 'Monthly reports'], ['gauge', 'Odometer tracking'], ['alert', 'Issues & repairs']];
+  const feats = [['camera', 'Check-out photos'], ['pen', 'E-sign contracts'], ['search', 'Searchable clients'], ['chart', 'Monthly reports'], ['gauge', 'Odometer tracking'], ['pin', 'Cartrack live map']];
   $('#app').innerHTML = `<div class="login-wrap"><div class="login-inner">
     <div class="login-copy">
       <div class="brand big"><span class="brand-mark">${ic('car')}</span>${APP_NAME}</div>
@@ -1082,12 +1151,35 @@ function renderLogin() {
       <p>Photos, odometer readings, digital contracts, customer history and monthly reports per car. No more WhatsApp group for each vehicle.</p>
       <div class="feat-row">${feats.map(([i, l]) => `<div class="feat">${ic(i)}${l}</div>`).join('')}</div>
     </div>
-    <div class="login-card glass">
-      <h2>Choose a demo account</h2><p class="muted small">Each business only sees its own vehicles, customers and reports.</p>
-      <div class="acct-list">${Object.values(state.tenants).map(t => `<button class="acct" data-action="login" data-tenant="${t.id}">${avatar(t.owner, 'lg')}<span class="grow"><b>${esc(t.name)}</b><small>${esc(t.owner)} · ${t.vehicles.length} vehicles · ${hasShuttle(t) ? 'Shuttle + rental' : 'Rentals'} · ${esc(t.city)}</small></span>${ic('chev')}</button>`).join('')}</div>
-      <p class="tiny">Proof of concept with dummy data. Nothing leaves this browser.</p>
-    </div>
+    <form class="login-card glass" id="login-form" autocomplete="off" novalidate>
+      <h2>Sign in</h2><p class="muted small">Welcome back. Sign in to manage your fleet.</p>
+      <div class="field mt"><label>Email</label><input class="input" name="email" type="email" placeholder="you@business.co.za" autocomplete="off"></div>
+      <div class="field mt"><label>Password <a href="#" class="tiny accent-text" data-action="forgot" style="text-decoration:none">Forgot?</a></label><input class="input" name="password" type="password" placeholder="••••••••" autocomplete="new-password"></div>
+      <button class="btn primary mt login-btn" type="submit">Sign in</button>
+      <div class="or"><span>Demo accounts</span></div>
+      <div class="demo-logins">${Object.values(state.tenants).map(t => `<button type="button" class="acct" data-action="demo-login" data-tenant="${t.id}">${avatar(t.owner, 'lg')}<span class="grow"><b>Log in as ${esc(t.owner)}</b><small>${esc(t.name)} · ${t.vehicles.length} vehicles</small></span>${ic('chev')}</button>`).join('')}</div>
+      <p class="tiny center" style="margin-top:14px">Demo only. No real accounts or passwords are used.</p>
+    </form>
   </div></div>`;
+  $('#login-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const email = String(new FormData(e.target).get('email') || '').trim().toLowerCase();
+    const t = Object.values(state.tenants).find(x => email.startsWith(x.id) || email.startsWith(x.owner.toLowerCase()));
+    if (!email) { toast('Enter your email, or use a demo account below', 'error'); return; }
+    if (!t) { toast('Account not found. Use one of the demo accounts below.', 'error'); return; }
+    signIn(t.id);
+  });
+}
+
+function signIn(tid) {
+  const t = state.tenants[tid], form = $('#login-form');
+  if (form) {
+    form.email.value = `${t.owner.toLowerCase()}@${t.id === 'ismail' ? 'ismailcarhire' : 'moshuttle'}.co.za`;
+    form.password.value = 'demo-password';
+    const btn = $('.login-btn', form); btn.classList.add('loading'); btn.innerHTML = '<span class="spinner"></span>Signing in…';
+    $$('button', form).forEach(b => { b.disabled = true; });
+  }
+  setTimeout(() => { state.session = { tenant: tid }; save(); location.hash = '#/dashboard'; render(); toast(`Welcome back, ${t.owner}`); }, reduceMotion() ? 0 : 650);
 }
 
 function renderSign(id) {
@@ -1229,10 +1321,19 @@ function inspectionModal(opts = {}) {
     ${field('Vehicle', `<select name="vehicleId" id="in-v" class="input">${vehicleOptions(t, vid)}</select>`, true)}
     ${field('Inspection type', `<div class="seg">${[['out', 'Check-out'], ['in', 'Check-in'], ['check', 'General check']].map(([k, l]) => `<label><input type="radio" name="type" value="${k}" ${type === k ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`, true)}
     ${field('Linked rental', `<select name="rentalId" id="in-r" class="input"></select>`, true)}
-    ${field('Odometer (km)', `<input name="odo" id="in-odo" type="number" inputmode="numeric" class="input" required>`)}
+    ${field('Odometer (km) <span class="tracker-hint" id="odo-hint"></span>', `<input name="odo" id="in-odo" type="number" inputmode="numeric" class="input" required>`)}
     ${field('Fuel level <b id="fuel-l" style="color:var(--text)">100%</b>', `<input type="range" name="fuel" min="0" max="100" step="12.5" value="100" id="in-fuel">`)}
     ${field('Photos <span class="faint" style="text-transform:none;letter-spacing:0">Tap a slot to take a photo</span>', `<div class="photo-grid">${SLOTS.map((s, i) => `<label class="pslot"><input type="file" accept="image/*" capture="environment" hidden data-slot="${i}">${ic(s === 'Odometer' ? 'gauge' : 'camera')}<span>${s}</span></label>`).join('')}</div>`, true)}
-    ${field('Damage & notes', `<textarea name="notes" class="input" rows="3" placeholder="e.g. Existing scratch on rear bumper, spare wheel present…"></textarea>`, true)}
+    ${field('Notes', `<textarea name="notes" class="input" rows="2" placeholder="e.g. Clean, spare wheel present…"></textarea>`, true)}
+    <div class="full report-box" id="in-report">
+      <div class="field"><label>Anything wrong with the car?</label><div class="seg"><label><input type="radio" name="problem" value="no" checked><span>All good</span></label><label><input type="radio" name="problem" value="yes"><span>Something's wrong</span></label></div></div>
+      <div class="form-grid" id="in-issue" style="display:none;margin-top:14px">
+        ${field('What is wrong?', `<input class="input" name="issueTitle" placeholder="e.g. Scratch on rear bumper">`, true)}
+        ${field('How bad?', `<div class="seg">${[['low', 'Minor'], ['medium', 'Moderate'], ['high', 'Serious']].map(([k, l]) => `<label><input type="radio" name="issuePriority" value="${k}" ${k === 'medium' ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`)}
+        ${field('Estimated cost (R)', `<input type="number" class="input" name="issueCost" min="0" placeholder="0">`)}
+        ${field('Details', `<textarea name="issueDesc" class="input" rows="2" placeholder="Where on the car, what the customer said…"></textarea>`, true)}
+      </div>
+    </div>
     <label class="check full"><input type="checkbox" name="agreed" checked><span>Customer was present and agrees with the condition recorded</span></label>
   </div>`;
   openModal({
@@ -1245,8 +1346,16 @@ function inspectionModal(opts = {}) {
         $('#in-r').innerHTML = `<option value="">${ty === 'check' ? 'General / weekly check, no rental' : list.length ? 'No rental (general inspection)' : `No ${ty === 'out' ? 'booked' : 'active'} rentals for this vehicle`}</option>` +
           list.map(r => `<option value="${r.id}" ${opts.rid === r.id ? 'selected' : ''}>${esc(cust(t, r.customerId).name)} · ${fmtShort(r.start)} → ${fmtShort(r.end)}</option>`).join('');
         if (list.length && !list.some(r => r.id === opts.rid)) $('#in-r').selectedIndex = 1;
-        $('#in-odo').value = v.odometer; $('#in-odo').min = v.odometer;
+        const tr = tracker(t, v);
+        $('#in-odo').value = tr.odometer; $('#in-odo').min = v.odometer;
+        $('#odo-hint').textContent = `From Cartrack: ${fmtKm(tr.odometer)}`;
+        $('#in-report').style.display = ty === 'in' ? '' : 'none';
       };
+      $$('input[name=problem]', form).forEach(x => x.addEventListener('change', () => {
+        const yes = form.querySelector('input[name=problem]:checked').value === 'yes';
+        $('#in-issue').style.display = yes ? '' : 'none';
+        form.querySelector('input[name=issueTitle]').required = yes;
+      }));
       refresh();
       $('#in-v').addEventListener('change', refresh);
       $$('input[name=type]', form).forEach(x => x.addEventListener('change', refresh));
@@ -1273,9 +1382,14 @@ function inspectionModal(opts = {}) {
       v.odometer = odo;
       if (r && d.type === 'out') { r.status = 'active'; r.odoOut = odo; r.fuelOut = ins.fuel; }
       if (r && d.type === 'in') { r.status = 'completed'; r.odoIn = odo; r.fuelIn = ins.fuel; }
+      let reported = false;
+      if (d.type === 'in' && d.problem === 'yes' && (d.issueTitle || '').trim()) {
+        t.issues.push({ id: uid('x'), vehicleId: v.id, rentalId: r ? r.id : null, customerId: r ? r.customerId : null, inspectionId: ins.id, title: d.issueTitle.trim(), description: (d.issueDesc || '').trim(), priority: d.issuePriority || 'medium', status: 'open', createdAt: TODAY_ISO, cost: Number(d.issueCost) || 0, photo: ins.photos[0] ? ins.photos[0].src : null, resolvedAt: null });
+        reported = true;
+      }
       logActivity(t, d.type === 'out' ? 'key' : d.type === 'in' ? 'flag' : 'check', d.type === 'out' ? 'blue' : 'green', `${d.type === 'out' ? 'Checked out' : d.type === 'in' ? 'Checked in' : 'Inspected'} <b>${esc(vName(v))}</b> · ${fmtKm(odo)}`, `#/vehicle/${v.id}`);
       commit();
-      toast(`Inspection saved${ins.photos.length ? ` with ${ins.photos.length} photo${ins.photos.length > 1 ? 's' : ''}` : ''}`);
+      toast(reported ? 'Car checked in and issue reported' : `Inspection saved${ins.photos.length ? ` with ${ins.photos.length} photo${ins.photos.length > 1 ? 's' : ''}` : ''}`);
       if (location.hash === `#/vehicle/${v.id}`) ui.vTab = 'inspections';
       render();
     },
@@ -1379,36 +1493,6 @@ function customerModal() {
   });
 }
 
-function issueModal(opts = {}) {
-  const t = T();
-  let photo = null;
-  openModal({
-    title: 'Log an issue', sub: 'Damage, breakdowns, fines or anything else that needs fixing',
-    body: `<div class="form-grid">
-      ${field('Vehicle', `<select name="vehicleId" class="input">${vehicleOptions(t, opts.vid)}</select>`, true)}
-      ${field('What happened?', `<input class="input" name="title" required placeholder="e.g. Cracked side mirror">`, true)}
-      ${field('Details', `<textarea class="input" name="description" rows="3" placeholder="Where, when, who was renting, quotes received…"></textarea>`, true)}
-      ${field('Priority', `<div class="seg">${['low', 'medium', 'high'].map(p => `<label><input type="radio" name="priority" value="${p}" ${p === 'medium' ? 'checked' : ''}><span>${p[0].toUpperCase() + p.slice(1)}</span></label>`).join('')}</div>`)}
-      ${field('Estimated cost (R)', `<input class="input" type="number" name="cost" min="0" placeholder="0">`)}
-      ${field('Photo', `<label class="pslot" style="aspect-ratio:auto;height:120px" id="is-ph"><input type="file" accept="image/*" capture="environment" hidden>${ic('camera')}<span>Add photo</span></label>`, true)}
-      <label class="check full"><input type="checkbox" name="blocks"><span>The vehicle can't be rented or used until this is fixed</span></label>
-    </div>`,
-    submit: 'Log issue',
-    onOpen() {
-      const inp = $('#is-ph input');
-      inp.addEventListener('change', async () => {
-        if (!inp.files[0]) return;
-        try { photo = await compressImage(inp.files[0]); const slot = $('#is-ph'); let img = slot.querySelector('img'); if (!img) { img = document.createElement('img'); slot.appendChild(img); } img.src = photo; slot.classList.add('filled'); } catch (e) { toast('Could not read that photo', 'error'); }
-      });
-    },
-    onSubmit(d) {
-      const i = { id: uid('x'), vehicleId: d.vehicleId, title: d.title.trim(), description: (d.description || '').trim(), priority: d.priority, status: 'open', createdAt: TODAY_ISO, cost: Number(d.cost) || 0, blocks: !!d.blocks, photo };
-      t.issues.push(i);
-      commit(); toast('Issue logged'); render();
-    },
-  });
-}
-
 function tripModal() {
   const t = T();
   const vs = t.vehicles.filter(v => v.type === 'shuttle');
@@ -1485,6 +1569,8 @@ function vehicleModal() {
    ACTIONS (event delegation)
    ========================================================================== */
 const ACTIONS = {
+  'demo-login': el => signIn(el.dataset.tenant),
+  'forgot': () => toast('In the real app this sends a reset link by email or WhatsApp'),
   'login': el => { closeModal(); state.session = { tenant: el.dataset.tenant }; save(); location.hash = '#/dashboard'; render(); },
   'toggle-theme': () => { const d = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = d; try { localStorage.setItem('fleethub-theme', d); } catch (e) { /* ignore */ } render(); },
   'logout': () => { state.session = null; save(); location.hash = ''; render(); },
@@ -1507,7 +1593,6 @@ const ACTIONS = {
   'new-menu': () => $('#new-menu').classList.toggle('open'),
   'new-rental': el => rentalModal({ vid: el.dataset.vid, cid: el.dataset.cid }),
   'new-inspection': el => inspectionModal({ rid: el.dataset.rid, vid: el.dataset.vid, type: el.dataset.type }),
-  'new-issue': el => issueModal({ vid: el.dataset.vid }),
   'new-customer': () => customerModal(),
   'new-trip': () => tripModal(),
   'new-expense': el => expenseModal({ vid: el.dataset.vid }),
@@ -1532,7 +1617,7 @@ const ACTIONS = {
     const t = T(), i = t.issues.find(x => x.id === el.dataset.id);
     i.status = el.dataset.to; i.resolvedAt = i.status === 'resolved' ? TODAY_ISO : null;
     if (i.status === 'resolved') logActivity(t, 'check', 'green', `Resolved: <b>${esc(i.title)}</b>`, '#/issues');
-    commit(); toast(i.status === 'resolved' ? 'Issue resolved' : i.status === 'in_progress' ? 'Marked as in progress' : 'Issue reopened'); render();
+    commit(); toast(i.status === 'resolved' ? 'Marked as sorted' : 'Issue reopened'); render();
   },
   'photo': el => {
     const t = T(), ins = t.inspections.find(x => x.id === el.dataset.iid), p = ins.photos[Number(el.dataset.n)];
@@ -1585,9 +1670,11 @@ document.addEventListener('click', e => {
     if (fn) { e.preventDefault(); if (el.closest('#new-menu')) menu.classList.remove('open'); fn(el, e); }
     return;
   }
+  const tabLink = e.target.closest('a[data-tab-go]');
+  if (tabLink) { ui.vTab = tabLink.dataset.tabGo; ui.vTabFor = tabLink.getAttribute('href').split('/').pop(); }
   if (e.target.closest('a[href], input, select, textarea, label')) return;
   const go = e.target.closest('[data-go]');
-  if (go) { location.hash = go.dataset.go; }
+  if (go) { if (go.dataset.tabGo) { ui.vTab = go.dataset.tabGo; ui.vTabFor = go.dataset.go.split('/').pop(); } location.hash = go.dataset.go; }
 });
 document.addEventListener('change', e => { const el = e.target.closest('[data-change]'); if (el && CHANGES[el.dataset.change]) CHANGES[el.dataset.change](el, e); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); ACTIONS['close-sidebar'](); } });
