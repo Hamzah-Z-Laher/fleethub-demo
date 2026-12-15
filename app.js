@@ -172,7 +172,7 @@ function carSVG(v) {
   </svg>`;
 }
 
-const carPic = v => v.photo ? `<img src="${esc(v.photo)}" alt="" decoding="sync">` : `<span class="nopic">${carSVG(v)}</span>`;
+const carPic = v => v.photo ? `<img src="${esc(v.photo)}" alt="" decoding="sync" ${v.photo.startsWith('data:') ? 'class="own"' : ''}>` : `<span class="nopic">${carSVG(v)}</span>`;
 
 /* ==========================================================================
    DUMMY DATA
@@ -183,11 +183,11 @@ const SEED = {
   ismail: {
     id: 'ismail', code: 'ICH', name: "Ismail's Car Hire", owner: 'Ismail', city: 'Johannesburg', phone: '082 555 0142', seed: 4242,
     vehicles: [
-      { make: 'Toyota', model: 'Corolla Quest', year: 2021, colour: 'White', plate: 'JK 42 PL GP', photo: 'img/corolla-quest.jpg', body: 'sedan', type: 'rental', rate: 450, odo: 68200, licDays: 19, sinceService: 9100, insurance: 1150, loc: 'Sandton City, Sandton' },
-      { make: 'Volkswagen', model: 'Polo Vivo', year: 2022, colour: 'Silver', plate: 'HT 18 ZW GP', photo: 'img/polo-vivo.jpg', body: 'hatch', type: 'rental', rate: 420, odo: 41300, licDays: 133, sinceService: 7400, insurance: 1080, loc: 'Rosebank Mall, Rosebank' },
-      { make: 'Suzuki', model: 'Swift', year: 2023, colour: 'Blue', plate: 'LM 07 RX GP', photo: 'img/swift.jpg', demo: 'pickup-today', body: 'hatch', type: 'rental', rate: 380, odo: 21900, licDays: 241, sinceService: 4200, insurance: 960, loc: 'Mall of Africa, Midrand' },
-      { make: 'Toyota', model: 'Fortuner', year: 2020, colour: 'Black', plate: 'FV 55 KD GP', photo: 'img/fortuner.jpg', body: 'suv', type: 'rental', rate: 950, odo: 112400, licDays: 88, sinceService: 12800, insurance: 1890, loc: 'Fourways Mall, Fourways' },
-      { make: 'Hyundai', model: 'Grand i10', year: 2022, colour: 'Grey', plate: 'KX 91 BN GP', photo: 'img/grand-i10.jpg', demo: 'free', body: 'hatch', type: 'rental', rate: 350, odo: 35800, licDays: 302, sinceService: 14550, insurance: 890, loc: 'OR Tambo Airport, Kempton Park' },
+      { make: 'Toyota', model: 'Corolla Quest', year: 2021, colour: 'White', plate: 'JK 42 PL GP', photo: 'img/corolla-quest.webp', body: 'sedan', type: 'rental', rate: 450, odo: 68200, licDays: 19, sinceService: 9100, insurance: 1150, loc: 'Sandton City, Sandton' },
+      { make: 'Volkswagen', model: 'Polo Vivo', year: 2022, colour: 'Silver', plate: 'HT 18 ZW GP', photo: 'img/polo-vivo.webp', body: 'hatch', type: 'rental', rate: 420, odo: 41300, licDays: 133, sinceService: 7400, insurance: 1080, loc: 'Rosebank Mall, Rosebank' },
+      { make: 'Suzuki', model: 'Swift', year: 2023, colour: 'Blue', plate: 'LM 07 RX GP', photo: 'img/swift.webp', demo: 'pickup-today', body: 'hatch', type: 'rental', rate: 380, odo: 21900, licDays: 241, sinceService: 4200, insurance: 960, loc: 'Mall of Africa, Midrand' },
+      { make: 'Toyota', model: 'Fortuner', year: 2020, colour: 'Black', plate: 'FV 55 KD GP', photo: 'img/fortuner.webp', body: 'suv', type: 'rental', rate: 950, odo: 112400, licDays: 88, sinceService: 12800, insurance: 1890, loc: 'Fourways Mall, Fourways' },
+      { make: 'Hyundai', model: 'Grand i10', year: 2022, colour: 'Grey', plate: 'KX 91 BN GP', photo: 'img/grand-i10.webp', demo: 'free', body: 'hatch', type: 'rental', rate: 350, odo: 35800, licDays: 302, sinceService: 14550, insurance: 890, loc: 'OR Tambo Airport, Kempton Park' },
     ],
     customers: [
       ['Thabo Nkosi', '072 418 9921', '14 Rivonia Rd, Sandton'],
@@ -212,8 +212,8 @@ const SEED = {
   mohammed: {
     id: 'mohammed', code: 'MSR', name: "Mo's Shuttle & Rentals", owner: 'Mohammed', city: 'Durban', phone: '083 555 0198', seed: 7777,
     vehicles: [
-      { make: 'Toyota', model: 'Quantum 2.5 D-4D', year: 2019, colour: 'White', plate: 'ND 482-117', photo: 'img/quantum.jpg', body: 'van', type: 'shuttle', rate: 0, odo: 196000, licDays: 74, sinceService: 11200, insurance: 1650, loc: 'King Shaka International Airport', seats: 14 },
-      { make: 'Toyota', model: 'Corolla Cross', year: 2022, colour: 'Grey', plate: 'ND 905-336', photo: 'img/corolla-cross.jpg', body: 'suv', type: 'rental', rate: 650, odo: 47500, licDays: 160, sinceService: 6000, insurance: 1350, loc: 'Gateway Theatre of Shopping, Umhlanga' },
+      { make: 'Toyota', model: 'Quantum 2.5 D-4D', year: 2019, colour: 'White', plate: 'ND 482-117', photo: 'img/quantum.webp', body: 'van', type: 'shuttle', rate: 0, odo: 196000, licDays: 74, sinceService: 11200, insurance: 1650, loc: 'King Shaka International Airport', seats: 14 },
+      { make: 'Toyota', model: 'Corolla Cross', year: 2022, colour: 'Grey', plate: 'ND 905-336', photo: 'img/corolla-cross.webp', body: 'suv', type: 'rental', rate: 650, odo: 47500, licDays: 160, sinceService: 6000, insurance: 1350, loc: 'Gateway Theatre of Shopping, Umhlanga' },
     ],
     customers: [
       ['Priya Naidoo', '083 664 2190', '45 Chartwell Dr, Umhlanga'],
@@ -392,6 +392,9 @@ if (!state || state.version !== DATA_VERSION || (!state.dirty && state.seededOn 
   save();
 }
 
+// saved data from before the pictures had clear backgrounds
+Object.values(state.tenants).forEach(t => t.vehicles.forEach(v => { v.photo = (v.photo || '').replace(/^(img\/.+)\.jpg$/, '$1.webp'); }));
+
 try { document.documentElement.dataset.theme = localStorage.getItem('fleethub-theme') || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
 
 const ui = { av: { from: TODAY_ISO, to: iso(addDays(3)) }, custQ: '', rVeh: 'all', rMonth: CUR_MONTH };
@@ -520,7 +523,7 @@ document.documentElement.style.setProperty('--spring', SPRING);
 function cascade(el) {
   if (reduceMotion()) return;
   $$(':scope > *', el).forEach((x, i) => x.style.setProperty('--i', Math.min(i, 7)));
-  $$('.list, .car-grid, .problem-grid, .quick, .stats, .free-cars', el).forEach(l => [...l.children].slice(0, 10).forEach((x, i) => { x.style.setProperty('--n', i); x.classList.add('item'); }));
+  $$('.list, .car-grid, .problem-grid, .stats, .ready, .acts, .facts, .av-list', el).forEach(l => [...l.children].slice(0, 10).forEach((x, i) => { x.style.setProperty('--n', i); x.classList.add('item'); }));
   el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
 }
 function countUp(el) {
@@ -653,7 +656,7 @@ function shell(t, navKey, out, n) {
   </header>
   <nav class="nav" aria-label="Main">${pills('nav-' + mode(), NAV[mode()].map(([k, label, icon]) => ({ k, label, icon, href: '#/' + k })), navKey, 'main-nav')}</nav>
   <main class="page">
-    <div class="page-head"><div class="grow">${out.back ? `<a class="back" href="${out.back}">${ic('back')}Back</a>` : ''}<h1>${esc(out.title)}</h1>${out.sub ? `<p>${esc(out.sub)}</p>` : ''}</div>${out.action || ''}</div>
+    ${out.bare ? '' : `<div class="page-head"><div class="grow">${out.back ? `<a class="back" href="${out.back}">${ic('back')}Back</a>` : ''}<h1>${esc(out.title)}</h1>${out.sub ? `<p>${esc(out.sub)}</p>` : ''}</div>${out.action || ''}</div>`}
     ${out.html}
   </main>`;
 }
@@ -664,6 +667,9 @@ function shell(t, navKey, out, n) {
 const PAGES = {};
 const empty = (icon, text, extra = '') => `<div class="empty">${ic(icon)}<span>${text}</span>${extra}</div>`;
 const thumb = v => `<span class="thumb-car">${carPic(v)}</span>`;
+// Information as tiles: [icon, label, value, class]
+const facts = items => `<div class="facts">${items.filter(Boolean).map(([icon, label, value, cls = '']) => `<div class="fact ${cls}"><span class="fact-ic">${ic(icon)}</span><span><small>${label}</small><b>${value}</b></span></div>`).join('')}</div>`;
+const period = (a, b, days) => `<div class="period">${[a, b].map(([label, d, time]) => `<div><small>${label}</small><b>${fmtDate(d)}</b><span>${DAY3[parse(d).getDay()]}${time ? `, ${time}` : ''}</span></div>`).join(`<div class="period-mid"><em>${plural(days, 'day')}</em></div>`)}</div>`;
 const plate = v => `<span class="plate">${esc(v.plate)}</span>`;
 const bigBtn = (action, icon, label, sub, attrs = '') => `<button class="qa" data-action="${action}" ${attrs}><span class="qa-ic">${ic(icon)}</span><span><b>${label}</b><small>${sub}</small></span></button>`;
 const bookingOf = (t, id) => t.rentals.find(r => r.id === id);
@@ -700,55 +706,43 @@ const greeting = t => { const h = new Date().getHours(); return `${h < 12 ? 'Goo
 
 PAGES.home = t => mode() === 'shuttle' ? shuttleHome(t) : rentalHome(t);
 
-// Today's fleet at a glance: one thin bar, then the vehicles that can go out now
-function fleetCard(t, free) {
-  const all = fleet(t), st = v => free.includes(v) ? 'free' : activeRental(t, v.id) ? 'out' : t.rentals.some(r => r.vehicleId === v.id && r.status === 'upcoming' && r.start <= TODAY_ISO) ? 'booked' : 'off', n = k => all.filter(v => st(v) === k).length;
-  const parts = [['free', 'Available'], ['booked', 'Collection today'], ['out', 'On rental'], ['off', 'Unavailable']].map(([k, l]) => [k, l, n(k)]).filter(x => x[2]);
-  return `<section class="card fleet"><div class="fleet-h"><h2 class="grow">Fleet today</h2><a class="btn sm" href="#/bookings">${ic('calendar')}Check availability</a></div>
-    <div class="fleet-bar" aria-hidden="true">${parts.map(([k, , x]) => `<i class="${k}" style="flex:${x}"></i>`).join('')}</div><div class="fleet-key">${parts.map(([k, l, x]) => `<span class="${k}"><b>${x}</b> ${l}</span>`).join('')}</div>
-    ${free.length ? `<div class="free-cars">${free.slice(0, 12).map(v => { const u = freeUntil(t, v.id, TODAY_ISO); return `<button data-action="new-booking" data-vid="${v.id}" data-from="${TODAY_ISO}" aria-label="Book ${esc(vName(v))}">${thumb(v)}<span><b>${esc(v.model)}</b><small>${u ? `until ${fmtDate(u)}` : `${money(v.rate)} per day`}</small></span></button>`; }).join('')}</div>` : ''}</section>`;
-}
+const act = (action, icon, label, attrs = '', n = 0) => `<button class="act" data-action="${action}" ${attrs}><span class="act-ic">${ic(icon)}${n ? `<em>${n}</em>` : ''}</span><span>${label}</span></button>`;
+const actLink = (href, icon, label) => `<a class="act" href="${href}"><span class="act-ic">${ic(icon)}</span><span>${label}</span></a>`;
+// The top of Home: greeting, one vehicle and three figures
+const welcome = (t, v, line, stats) => `<section class="welcome"><div class="w-text"><p>${DAY3[TODAY.getDay()]} ${fmtDate(TODAY_ISO)}</p><h1>${esc(greeting(t))}</h1><span>${line}</span></div><div class="w-car" aria-hidden="true">${carPic(v)}</div>
+  <div class="w-stats">${stats.map(([n, label, href]) => `<a href="${href}"><b>${n}</b><span>${label}</span></a>`).join('')}</div></section>`;
+const duo = items => `<div class="duo">${items.map(([icon, label, value, href, cls = '', attrs = '']) => `<a class="card" href="${href}" ${attrs}><span class="fact-ic ${cls}">${ic(icon)}</span><small>${label}</small><b data-count="${value}">${money(value)}</b></a>`).join('')}</div>`;
+const dayLabel = d => d === TODAY_ISO ? 'Today' : d === iso(addDays(1)) ? 'Tomorrow' : fmtDay(d);
+
 function rentalHome(t) {
-  const m = metrics(t, 'all', CUR_MONTH), out = toReturn(t), ready = toHandOver(t), soon = iso(addDays(4));
+  const m = metrics(t, 'all', CUR_MONTH), out = toReturn(t), ready = toHandOver(t), soon = iso(addDays(6)), owe = payingClients(t);
   const todo = [
-    ...out.filter(r => r.end <= soon).map(r => ({ d: r.end, r, t: 'Return' })),
-    ...t.rentals.filter(r => r.status === 'upcoming' && r.start <= soon).map(r => ({ d: r.start, r, t: 'Collection' })),
-  ].sort((a, b) => a.d.localeCompare(b.d));
-  const free = fleet(t).filter(v => !clash(t, v.id, TODAY_ISO, iso(addDays(1))));
+    ...out.filter(r => r.end <= soon).map(r => ({ d: r.end, at: r.endTime || '', r, back: true })),
+    ...t.rentals.filter(r => r.status === 'upcoming' && r.start <= soon).map(r => ({ d: r.start, at: r.startTime || '', r })),
+  ].sort((a, b) => (a.d + a.at).localeCompare(b.d + b.at)), show = todo.slice(0, 5), due = todo.filter(e => e.d <= TODAY_ISO).length;
+  const free = fleet(t).filter(v => !clash(t, v.id, TODAY_ISO, iso(addDays(1)))), groups = {};
+  show.forEach(e => { const k = e.d < TODAY_ISO ? 'Overdue' : dayLabel(e.d); (groups[k] = groups[k] || []).push(e); });
   return {
-    title: greeting(t), sub: fmtDate(TODAY_ISO),
-    html: `
-    ${fleetCard(t, free)}
-    <div class="quick">
-      ${bigBtn('new-booking', 'plus', 'New booking', 'Reserve a vehicle', 'data-main')}
-      ${bigBtn('pick-move', 'key', 'Vehicle handover', ready.length ? `${ready.length} scheduled` : 'None scheduled', 'data-type="out"')}
-      ${bigBtn('pick-move', 'flag', 'Vehicle return', out.length ? `${out.length} on rental` : 'None on rental', 'data-type="in"')}
-    </div>
-    <div class="cols">
-      <div class="card"><h2>Upcoming</h2><div class="list">${todo.map(e => { const v = veh(t, e.r.vehicleId), k = contractOf(t, e.r);
-        return `<a class="row" href="#/booking/${e.r.id}">${thumb(v)}<span class="grow"><b>${esc(cust(t, e.r.customerId).name)}</b><small>${e.t} ${e.d < TODAY_ISO ? 'was due ' : ''}${rel(e.d)}, ${(e.t === 'Return' ? e.r.endTime : e.r.startTime) || ''} · ${esc(v.model)}</small></span>${k.status !== 'signed' ? chip('Unsigned', 'amber') : ic('chev', 'go')}</a>`; }).join('') || empty('calendar', 'No collections or returns in the next few days.')}</div></div>
-      <div class="stats tall">
-        <a class="stat" href="#/reports"><span>Income in ${MONTHS_LONG[TODAY.getMonth()]}</span><b data-count="${Math.round(m.income)}">${money(m.income)}</b><small>View reports</small></a>
-        <a class="stat" href="#/bookings/active"><span>Vehicles on rental</span><b>${out.length} of ${fleet(t).length}</b><small>View current rentals</small></a>
-      </div>
+    title: greeting(t), bare: true,
+    html: `${welcome(t, free[0] || fleet(t)[0], free.length ? `${plural(free.length, 'vehicle')} ready to rent` : 'All vehicles are in use today', [[free.length, 'Available', '#/bookings'], [out.length, 'On rental', '#/bookings/active'], [due, 'Due today', '#/bookings/upcoming']])}
+    <div class="acts">${act('new-booking', 'plus', 'New booking', 'data-main')}${act('pick-move', 'key', 'Handover', 'data-type="out"', ready.filter(r => r.start <= TODAY_ISO).length)}${act('pick-move', 'flag', 'Return', 'data-type="in"', out.filter(r => r.end <= TODAY_ISO).length)}${actLink('#/bookings', 'calendar', 'Availability')}</div>
+    <div class="cols home">
+      <section><div class="sec-h"><h2>Schedule</h2><a href="#/bookings/upcoming">View all</a></div><div class="card sched">${Object.entries(groups).map(([day, list]) => `<h3 class="${day === 'Overdue' ? 'neg' : ''}">${day}</h3>${list.map(e => { const v = veh(t, e.r.vehicleId), k = contractOf(t, e.r);
+        return `<a class="sch" href="#/booking/${e.r.id}"><time>${e.at}</time>${thumb(v)}<span class="grow"><b>${esc(cust(t, e.r.customerId).name)}</b><small><i class="${e.back ? 'in' : 'out'}"></i>${e.back ? 'Return' : 'Collection'} · ${esc(v.model)}${k.status !== 'signed' ? '<em>Unsigned</em>' : ''}</small></span>${ic('chev', 'go')}</a>`; }).join('')}`).join('') || empty('calendar', 'No collections or returns this week.')}</div></section>
+      <div class="stack">${free.length ? `<section><div class="sec-h"><h2>Available now</h2><a href="#/cars">View fleet</a></div><div class="ready">${free.slice(0, 10).map(v => { const u = freeUntil(t, v.id, TODAY_ISO); return `<button class="ready-car card" data-action="new-booking" data-vid="${v.id}" data-from="${TODAY_ISO}" aria-label="Book ${esc(vName(v))}"><span class="pic">${carPic(v)}</span><b>${esc(v.model)}</b><small>${u ? `Until ${fmtDate(u)}` : BODY_NAME[v.body] || ''}</small><span class="rate"><b>${money(v.rate)}</b> per day</span></button>`; }).join('')}</div></section>` : ''}
+        ${duo([['trend', 'Income this month', Math.round(m.income), '#/reports'], ['wallet', 'Outstanding', sum(owe, rentalOwed), '#/history', owe.length ? 'amber' : '', 'data-action="owed"']])}</div>
     </div>`,
   };
 }
 
 function shuttleHome(t) {
-  const m = metrics(t, 'all', CUR_MONTH), trips = shuttleTrips(t), today = trips.filter(x => x.date === TODAY_ISO), unpaid = trips.filter(x => !x.paid);
+  const m = metrics(t, 'all', CUR_MONTH), trips = shuttleTrips(t), today = trips.filter(x => x.date === TODAY_ISO), unpaid = trips.filter(x => !x.paid), v = fleet(t)[0];
   return {
-    title: greeting(t), sub: fmtDate(TODAY_ISO),
-    html: `
-    <div class="quick two">
-      ${bigBtn('new-trip', 'plus', 'Log a trip', 'Record a completed trip', 'data-main')}
-      ${bigBtn('move', 'check', 'Weekly inspection', 'Photos, odometer and fuel', `data-type="check" data-vid="${fleet(t)[0].id}"`)}
-    </div>
-    <div class="stats">
-      <a class="stat" href="#/reports"><span>Income in ${MONTHS_LONG[TODAY.getMonth()]}</span><b data-count="${Math.round(m.income)}">${money(m.income)}</b></a>
-      <a class="stat" href="#/trips/unpaid"><span>Outstanding payments</span><b>${money(sum(unpaid, x => x.amount))}</b></a>
-    </div>
-    <div class="card"><h2>Trips today</h2>${tripList(today, 'No trips recorded today.')}</div>`,
+    title: greeting(t), bare: true,
+    html: `${welcome(t, v, `${plural(today.length, 'trip')} completed today`, [[today.length, 'Trips today', '#/trips'], [sum(today, x => x.pax), 'Passengers', '#/trips'], [m.trips, 'This month', '#/reports']])}
+    <div class="acts">${act('new-trip', 'plus', 'Log a trip', 'data-main')}${act('move', 'check', 'Inspection', `data-type="check" data-vid="${v.id}"`)}${actLink('#/trips/unpaid', 'wallet', 'Payments')}${actLink('#/reports', 'chart', 'Reports')}</div>
+    <div class="cols home"><section><div class="sec-h"><h2>Trips today</h2><a href="#/trips">View all</a></div><div class="card">${tripList(today, 'No trips recorded today.')}</div></section>
+      <div class="stack">${duo([['trend', 'Income this month', Math.round(m.income), '#/reports'], ['wallet', 'Outstanding', sum(unpaid, x => x.amount), '#/trips/unpaid', unpaid.length ? 'amber' : '']])}</div></div>`,
   };
 }
 
@@ -800,10 +794,10 @@ PAGES.problems = t => {
 const MOVE = { out: ['Handed over', 'blue'], in: ['Returned', 'green'], check: ['Weekly inspection', 'violet'] };
 const fuelLabel = f => ['Empty', '¼ tank', '½ tank', '¾ tank', 'Full tank'][Math.round(f / 25)];
 function moveCard(t, i) {
-  const r = i.rentalId && bookingOf(t, i.rentalId), v = veh(t, i.vehicleId);
-  const pics = i.photos.length ? i.photos.map((p, n) => `<button class="ph" data-action="photo" data-iid="${i.id}" data-n="${n}"><img src="${p.src}" alt="${esc(p.label)}"></button>`).join('') : `<span class="ph">${carPic(v)}</span>`;
-  return `<div class="move"><div class="move-pics">${pics}</div><div class="grow"><div class="flex">${chip(...MOVE[i.type])}<b>${fmtDate(i.date)}</b></div>
-    <small>${r ? esc(cust(t, r.customerId).name) + ' · ' : ''}${fmtKm(i.odo)} · ${fuelLabel(i.fuel)}</small>${i.notes ? `<p>${esc(i.notes)}</p>` : ''}</div></div>`;
+  const r = i.rentalId && bookingOf(t, i.rentalId);
+  const pics = i.photos.map((p, n) => `<button class="ph" data-action="photo" data-iid="${i.id}" data-n="${n}"><img src="${p.src}" alt="${esc(p.label)}"></button>`).join('');
+  return `<div class="move"><span class="ricon ${i.type === 'out' ? 'blue' : i.type === 'in' ? 'green' : ''}">${ic({ out: 'key', in: 'flag', check: 'check' }[i.type])}</span><div class="grow"><b>${MOVE[i.type][0]}</b><small>${fmtDate(i.date)}, ${i.time}${r ? ` · ${esc(cust(t, r.customerId).name)}` : ''}</small>
+    <div class="tags"><span>${ic('gauge')}${fmtKm(i.odo)}</span><span>${ic('fuel')}${fuelLabel(i.fuel)}</span></div>${i.notes ? `<p>${esc(i.notes)}</p>` : ''}${pics ? `<div class="move-pics">${pics}</div>` : ''}</div></div>`;
 }
 
 PAGES.car = (t, id, tab) => {
@@ -816,18 +810,19 @@ PAGES.car = (t, id, tab) => {
   let body;
   if (on === 'info') {
     const probs = t.issues.filter(i => i.vehicleId === v.id && i.status !== 'resolved');
-    const facts = [['Registration', plate(v)], ['Odometer', fmtKm(v.odometer)], ...(shuttle ? [['Seats', v.seats]] : [['Daily rate', money(v.rate)]]),
-      ['Next service', `<span class="${ns <= 1000 ? 'neg' : ''}">${ns <= 0 ? 'Overdue' : 'in ' + fmtKm(ns)}</span>`], ['Licence disc', `<span class="${dl <= 21 ? 'neg' : ''}">${fmtDate(v.licenceExpiry)}</span>`], ...(v.year ? [['Year and colour', `${v.year} · ${esc(v.colour)}`]] : [])];
-    body = `${shuttle ? '' : `<div class="card"><div class="card-h"><h2>Next 4 weeks</h2><button class="btn sm" data-action="block" data-vid="${v.id}">${ic('wrench')}Block dates</button></div>${planner(t, [v])}</div>`}${probs.length ? `<div class="problem-grid">${probs.map(i => problemCard(t, i)).join('')}</div>` : ''}<div class="card"><h2>Details</h2><dl class="kv">${facts.map(([k, x]) => `<dt>${k}</dt><dd>${x}</dd>`).join('')}</dl></div>${v.archived ? '' : `<div class="card"><h2>Manage vehicle</h2><div class="manage"><button class="btn" data-action="service" data-vid="${v.id}">${ic('wrench')}Record service</button><button class="btn" data-action="disc" data-vid="${v.id}">${ic('id')}Renew licence disc</button><button class="btn" data-action="issue" data-vid="${v.id}">${ic('alert')}Report an issue</button><button class="btn" data-action="edit-car" data-vid="${v.id}">${ic('pen')}Edit vehicle</button></div></div>`}`;
+    const used = Math.min(100, Math.max(3, (v.odometer - v.lastServiceOdo) / SERVICE_INTERVAL * 100)), gone = Math.min(100, Math.max(3, 100 - dl / 365 * 100)), level = x => (x > 94 ? 'red' : x > 85 ? 'amber' : '');
+    const care = (icon, name, text, pct, action, label) => `<div class="care"><span class="fact-ic ${level(pct)}">${ic(icon)}</span><span class="grow"><b>${name}</b><small>${text}</small><i class="${level(pct)}"><i style="width:${pct}%"></i></i></span>${v.archived ? '' : `<button class="btn sm" data-action="${action}" data-vid="${v.id}">${label}</button>`}</div>`;
+    body = `${shuttle ? '' : `<div class="card"><div class="card-h"><h2>Next 4 weeks</h2><button class="btn sm" data-action="block" data-vid="${v.id}">${ic('wrench')}Block dates</button></div>${planner(t, [v])}</div>`}${probs.length ? `<div class="problem-grid">${probs.map(i => problemCard(t, i)).join('')}</div>` : ''}<div class="cols even"><div class="card"><div class="card-h"><h2>Vehicle details</h2>${v.archived ? '' : `<button class="btn sm" data-action="edit-car" data-vid="${v.id}">${ic('pen')}Edit</button>`}</div>${facts([['id', 'Registration', esc(v.plate)], ['gauge', 'Odometer', fmtKm(v.odometer)], shuttle ? ['users', 'Seats', v.seats] : ['wallet', 'Daily rate', money(v.rate)], ['car', 'Type', BODY_NAME[v.body] || 'Vehicle'], v.year && ['calendar', 'Year', v.year], v.colour && ['image', 'Colour', esc(v.colour)]])}</div>
+      <div class="card"><div class="card-h"><h2>Upkeep</h2>${v.archived ? '' : `<button class="btn sm" data-action="issue" data-vid="${v.id}">${ic('alert')}Report an issue</button>`}</div>${care('wrench', 'Service', ns <= 0 ? `Overdue by ${fmtKm(-ns)}` : `Due in ${fmtKm(ns)}`, used, 'service', 'Record')}${care('shield', 'Licence disc', `${dl < 0 ? 'Expired' : 'Expires'} ${fmtDate(v.licenceExpiry)}`, gone, 'disc', 'Renew')}</div></div>`;
   } else if (on === 'tracker') {
     const tr = tracker(t, v);
-    body = `<div class="cols"><div class="card">${trackerMap(t, [{ v, tr }])}<dl class="kv"><dt>Location</dt><dd>${esc(tr.place)}</dd><dt>Status</dt><dd>${tr.moving ? `Moving at ${tr.speed} km/h` : 'Parked'}</dd><dt>Distance today</dt><dd>${fmtKm(tr.kmToday)}</dd></dl><p class="note">Sample data. The live system receives this from Cartrack.</p></div>
+    body = `<div class="cols"><div class="card">${trackerMap(t, [{ v, tr }])}${facts([['pin', 'Location', esc(tr.place), 'wide'], ['gauge', 'Status', tr.moving ? `${tr.speed} km/h` : 'Parked'], ['route', 'Distance today', fmtKm(tr.kmToday)]])}<p class="note">Sample data. The live system receives this from Cartrack.</p></div>
       <div class="card"><h2>Recent activity</h2><div class="list">${tr.events.map(e => `<div class="row"><span class="ricon ${e.cls}">${ic(e.icon)}</span><span class="grow"><b>${esc(e.t)}</b><small>${esc(e.when)}</small></span></div>`).join('')}${tr.trips.map(x => `<div class="row"><span class="ricon">${ic('route')}</span><span class="grow"><b>${esc(x.from)} → ${esc(x.to)}</b><small>Today, ${x.start} · ${fmtKm(x.km)}</small></span></div>`).join('')}</div></div></div>`;
   } else if (on === 'photos') {
     const list = t.inspections.filter(i => i.vehicleId === v.id).sort((x, y) => (y.date + y.time).localeCompare(x.date + x.time)).slice(0, 12);
-    body = `<div class="card">${list.map(i => moveCard(t, i)).join('') || empty('camera', 'Inspection photos will appear here after the first handover.')}</div>`;
+    body = `<div class="card">${list.map(i => moveCard(t, i)).join('') || empty('camera', 'Inspections will appear here after the first handover.')}</div>`;
   } else {
-    body = `<div class="card">${shuttle ? tripList(shuttleTrips(t).filter(x => x.vehicleId === v.id).slice(0, 30), 'No trips recorded.') : `<div class="card-h"><h2>Rental history</h2><button class="btn sm" data-action="h-car" data-vid="${v.id}">${ic('search')}Search by date</button></div>${bookingList(t, t.rentals.filter(r => r.vehicleId === v.id).sort((x, y) => y.start.localeCompare(x.start)).slice(0, 15), 'No rentals recorded')}`}</div>`;
+    body = `<div class="card">${shuttle ? tripList(shuttleTrips(t).filter(x => x.vehicleId === v.id).slice(0, 30), 'No trips recorded.') : `<div class="card-h"><h2>Rental history</h2><button class="btn sm" data-action="h-car" data-vid="${v.id}">${ic('search')}Search by date</button></div>${bookingList(t, t.rentals.filter(r => r.vehicleId === v.id).sort((x, y) => y.start.localeCompare(x.start)).slice(0, 15), 'No rentals recorded', '', 'car')}`}</div>`;
   }
   return {
     title: vName(v), back: '#/cars',
@@ -862,12 +857,12 @@ const payingClients = t => t.rentals.filter(r => !['upcoming', 'cancelled'].incl
 function paymentCard(t, r) {
   const owed = rentalOwed(r), credit = creditOf(r), extra = r.charges || [], live = r.status !== 'cancelled';
   const undo = (kind, i, what) => `<button class="undo" data-action="undo" data-rid="${r.id}" data-kind="${kind}" data-i="${i}" aria-label="Remove ${what}">${ic('x')}</button>`;
-  return `<div class="card"><div class="card-h"><h2>Payment</h2><div class="flex">${r.status === 'upcoming' && owed ? chip('Payment pending', 'amber') : payChip(r)}<button class="btn sm" data-action="pdf-invoice" data-rid="${r.id}">${ic('download')}Invoice</button></div></div>
-    ${live ? `<dl class="kv"><dt>${plural(diffDays(r.start, r.end), 'day')} at ${money(r.rate)}</dt><dd>${money(r.total)}</dd>${extra.map((x, i) => `<dt>${esc(x.what)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</dt><dd>${money(x.amount)}${undo('charge', i, 'charge')}</dd>`).join('')}${extra.length ? `<dt>Total</dt><dd class="strong">${money(billed(r))}</dd>` : ''}</dl>` : ''}
-    ${r.payments.length ? `<h3>Transactions</h3><div class="list">${r.payments.map((p, i) => `<div class="row"><span class="ricon ${p.what === 'refund' ? '' : 'green'}">${ic(p.what === 'refund' ? 'swap' : 'wallet')}</span><span class="grow"><b>${PAY_WHAT[p.what]}</b><small>${esc(p.method)} · ${fmtTs(p.at || p.date)}${p.ref ? ` · ref ${esc(p.ref)}` : ''}</small></span><b>${p.what === 'refund' ? '−' : ''}${money(p.amount)}</b>${p.method === 'Transfer' ? '' : undo('pay', i, 'payment')}</div>`).join('')}</div>` : live ? '' : '<p class="note">No payment was received for this booking.</p>'}
-    ${owed ? `<p class="owed">${r.status === 'upcoming' ? 'Due at collection' : 'Outstanding'}: <b>${money(owed)}</b></p><button class="btn big" data-action="pay" data-rid="${r.id}">${ic('plus')}Record payment</button>` : ''}
-    ${credit ? `<p class="owed">Refund due to client: <b>${money(credit)}</b></p><button class="btn big" data-action="refund" data-rid="${r.id}">${ic('swap')}Record refund</button>` : ''}
-    ${['active', 'completed'].includes(r.status) ? `<div class="actions end"><button class="btn sm ghost" data-action="charge" data-rid="${r.id}">${ic('plus')}Add charge</button>${owed ? `<button class="btn sm ghost" data-action="remind" data-rid="${r.id}">${ic('chat')}Send reminder</button>` : ''}</div>` : ''}</div>`;
+  return `<div class="card pay"><div class="pay-top"><span><small>${live ? 'Total' : 'Payment'}</small><b>${money(billed(r))}</b></span>${r.status === 'upcoming' && owed ? chip('Payment pending', 'amber') : payChip(r)}</div>
+    ${live ? `<ul class="bill"><li><span>${plural(diffDays(r.start, r.end), 'day')} at ${money(r.rate)}</span><b>${money(r.total)}</b></li>${extra.map((x, i) => `<li><span>${esc(x.what)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><b>${money(x.amount)}${undo('charge', i, 'charge')}</b></li>`).join('')}</ul>` : ''}
+    ${owed ? `<div class="due"><span><small>${r.status === 'upcoming' ? 'Due at collection' : 'Outstanding'}</small><b>${money(owed)}</b></span><button class="btn primary" data-action="pay" data-rid="${r.id}">Record payment</button></div>` : ''}
+    ${credit ? `<div class="due"><span><small>Refund due to client</small><b>${money(credit)}</b></span><button class="btn primary" data-action="refund" data-rid="${r.id}">Record refund</button></div>` : ''}
+    ${r.payments.length ? `<h3>Transactions</h3>${r.payments.map((p, i) => `<div class="txn"><span class="ricon ${p.what === 'refund' ? '' : 'green'}">${ic(p.what === 'refund' ? 'swap' : 'check')}</span><span class="grow"><b>${PAY_WHAT[p.what]} · ${esc(p.method)}</b><small>${fmtTs(p.at || p.date)}${p.ref ? `<br>Ref ${esc(p.ref)}` : ''}</small></span><b>${p.what === 'refund' ? '−' : ''}${money(p.amount)}</b>${p.method === 'Transfer' ? '' : undo('pay', i, 'payment')}</div>`).join('')}` : live ? '' : '<p class="note">No payment was received for this booking.</p>'}
+    <div class="pay-acts"><button class="btn sm" data-action="pdf-invoice" data-rid="${r.id}">${ic('download')}Invoice</button>${['active', 'completed'].includes(r.status) ? `<button class="btn sm" data-action="charge" data-rid="${r.id}">${ic('plus')}Add charge</button>${owed ? `<button class="btn sm" data-action="remind" data-rid="${r.id}">${ic('chat')}Remind</button>` : ''}` : ''}</div></div>`;
 }
 
 /* Everything that happened on a booking, with the time it was recorded */
@@ -878,7 +873,7 @@ function activityCard(t, r) {
   r.payments.forEach(p => add(p.at || p.date, `${PAY_WHAT[p.what]}: ${money(p.amount)}, ${p.method}`)); (r.charges || []).forEach(x => add(x.at || x.date, `${x.what} charged: ${money(x.amount)}`));
   (r.ext || []).forEach(x => add(x.at || x.on, EXT_TEXT[x.kind](x))); (r.edits || []).forEach(x => add(x, 'Booking details changed')); (r.skipped || []).forEach(x => add(x.at || x.on, `${x.stage} continued without: ${x.items.join(', ')}`)); if (r.status === 'cancelled') add(r.cancelledAt, `Booking cancelled: ${r.cancelWhy.toLowerCase()}`);
   out.sort((a, b) => b[0].localeCompare(a[0]));
-  return `<div class="card"><h2>Activity</h2><ol class="log">${out.map(([ts, text]) => `<li><b>${esc(text)}</b><time>${fmtTs(ts)}</time></li>`).join('')}</ol></div>`;
+  return `<div class="card activity"><h2>Activity</h2><ol class="log">${out.map(([ts, text]) => `<li><b>${esc(text)}</b><time>${fmtTs(ts)}</time></li>`).join('')}</ol></div>`;
 }
 
 /* ---------- client documents ---------- */
@@ -892,7 +887,7 @@ function docPic(c, kind) {
 const docTile = (c, kind) => c.docs[kind]
   ? `<button class="doc" data-action="doc" data-cid="${c.id}" data-kind="${kind}"><img src="${docPic(c, kind)}" alt="${esc(DOCS[kind])} of ${esc(c.name)}"><span>${esc(DOCS[kind])}</span></button>`
   : `<label class="doc add"><input type="file" accept="image/*" data-doc="${kind}" data-cid="${c.id}"><span class="doc-add">${ic('camera')}Upload</span><span>${esc(DOCS[kind])}</span></label>`;
-const clientFacts = c => `<dl class="kv"><dt>Mobile</dt><dd><a href="tel:${esc(c.phone.replace(/\s/g, ''))}">${esc(c.phone)}</a></dd><dt>ID or passport number</dt><dd>${esc(c.idNumber) || '—'}</dd><dt>Licence number</dt><dd>${esc(c.licence) || '—'}</dd><dt>Licence expiry</dt><dd class="${c.licenceExpiry && c.licenceExpiry < TODAY_ISO ? 'neg' : ''}">${c.licenceExpiry ? fmtDate(c.licenceExpiry) : '—'}</dd><dt>Address</dt><dd>${esc(c.address) || '—'}</dd></dl>`;
+const clientFacts = c => facts([['phone', 'Mobile', `<a href="tel:${esc(c.phone.replace(/\s/g, ''))}">${esc(c.phone)}</a>`], ['id', 'ID or passport', esc(c.idNumber) || 'Not provided', c.idNumber ? '' : 'none'], ['shield', 'Licence number', esc(c.licence) || 'Not provided', c.licence ? '' : 'none'], ['calendar', 'Licence expiry', c.licenceExpiry ? fmtDate(c.licenceExpiry) : 'Not provided', !c.licenceExpiry ? 'none' : c.licenceExpiry < TODAY_ISO ? 'bad-fact' : ''], ['pin', 'Address', esc(c.address) || 'Not provided', c.address ? 'wide' : 'wide none']]);
 
 /* ---------- Cartrack trips for one rental (dummy) ----------
    Built from the rental, so it is the same every time, and the trips add up to
@@ -940,12 +935,12 @@ function historyFind(t) {
     return [c.name, vName(v), k.number].some(x => x.toLowerCase().includes(q)) || [c.phone, c.idNumber || '', c.licence || '', v.plate].some(x => x.replace(/[\s-]/g, '').toLowerCase().includes(tight));
   }).sort((a, b) => hadFrom(b).localeCompare(hadFrom(a)));
 }
-function rentalRow(t, r) {
+function rentalRow(t, r, ctx) {
   const v = veh(t, r.vehicleId), k = contractOf(t, r), late = r.status === 'active' && r.end < TODAY_ISO;
   const tag = r.status === 'upcoming' ? (k.status === 'signed' ? chip('Booked', 'violet') : chip('Unsigned', 'amber')) : payChip(r);
-  return `<a class="row rental" href="#/booking/${r.id}" data-find="${esc(flat(v.plate + cust(t, r.customerId).phone + k.number))}">${thumb(v)}<span class="grow"><b>${esc(cust(t, r.customerId).name)}</b><small>${esc(v.model)} · ${fmtRange(r)}${r.status === 'active' ? ` · <span class="${late ? 'neg' : 'out-now'}">${late ? 'overdue' : 'on rental'}</span>` : ''}</small></span><span class="end">${tag}<small>${money(r.status === 'cancelled' ? r.total : billed(r))}</small></span></a>`;
+  return `<a class="row rental" href="#/booking/${r.id}" data-find="${esc(flat(v.plate + cust(t, r.customerId).phone + k.number))}">${thumb(v)}<span class="grow"><span class="r-top"><b>${esc(ctx === 'client' ? vName(v) : cust(t, r.customerId).name)}</b>${tag}</span><span class="r-foot"><small>${ctx === 'car' ? k.number : ctx === 'client' ? esc(v.plate) : esc(v.model)}${r.status === 'active' ? ` · <span class="${late ? 'neg' : 'out-now'}">${late ? 'overdue' : 'on rental'}</span>` : ''}</small><b>${money(r.status === 'cancelled' ? r.total : billed(r))}</b></span><small class="r-date">${fmtRange(r).replace(' to ', ' – ')}</small></span></a>`;
 }
-const bookingList = (t, rs, none, id) => `<div class="list" ${id ? `id="${id}"` : ''}>${rs.map(r => rentalRow(t, r)).join('') || empty('calendar', none)}</div>`;
+const bookingList = (t, rs, none, id, ctx) => `<div class="list" ${id ? `id="${id}"` : ''}>${rs.map(r => rentalRow(t, r, ctx)).join('') || empty('calendar', none)}</div>`;
 
 function historyResults(t) {
   const list = historyFind(t), show = ui.h.all ? list : list.slice(0, 30), h = ui.h;
@@ -1010,9 +1005,12 @@ function freeResults(t) {
   const { from, to } = ui.av, days = from && to ? diffDays(from, to) : 0;
   if (days <= 0) return `<p class="note">The return date must be after the collection date.</p>`;
   const all = fleet(t).map(v => ({ v, x: clash(t, v.id, from, to) })), free = all.filter(a => !a.x), taken = all.filter(a => a.x);
-  return `<div class="av-sum"><span class="grow"><b>${free.length ? `${free.length} of ${plural(all.length, 'vehicle')} available` : 'No vehicles available'}</b><small>${fmtDay(from)} to ${fmtDay(to)}, ${plural(days, 'day')}</small></span>${free.length ? `<span class="flex"><button class="btn sm" data-action="pdf-quote">${ic('download')}Quote</button><button class="btn sm wa" data-action="quote">${ic('chat')}Send quote</button></span>` : ''}</div>
-    <div class="list">${free.map(({ v }, i) => `${i === 8 ? `<details class="fold"><summary>${ic('chev')}Show ${free.length - 8} more</summary>` : ''}<div class="row">${thumb(v)}<span class="grow"><b>${esc(vName(v))}</b><small>${all.length > 6 ? `${esc(v.plate)} · ` : ''}${money(v.rate * days)} total · ${money(v.rate)} per day</small></span><button class="btn sm primary" data-action="new-booking" data-vid="${v.id}" data-from="${from}" data-to="${to}">Book</button></div>${i >= 8 && i === free.length - 1 ? '</details>' : ''}`).join('')}
-    ${free.length && all.length > 6 && taken.length ? `<details class="fold"><summary>${ic('chev')}Unavailable (${taken.length})</summary>` : ''}${taken.map(({ v, x }) => { const n = nextFree(t, v.id, from, days); return `<div class="row taken">${thumb(v)}<span class="grow"><b>${esc(vName(v))}</b><small>${esc(whyTaken(t, x))}</small></span>${n ? `<button class="btn sm" data-action="ask" data-from="${n}" data-to="${iso(addDays(days, parse(n)))}">From ${fmtDate(n)}</button>` : ''}</div>`; }).join('')}${free.length && all.length > 6 && taken.length ? '</details>' : ''}</div>`;
+  const short = x => x.b ? x.b.why : isLate(x.r) ? 'Return overdue' : x.r.status === 'active' ? 'On rental' : 'Booked';
+  const yes = ({ v }) => `<div class="av-card">${thumb(v)}<div class="av-name"><b>${esc(vName(v))}</b><small>${BODY_NAME[v.body] || 'Vehicle'} · ${esc(v.plate)}</small></div><div class="av-price"><b>${money(v.rate * days)}</b><small>${plural(days, 'day')} at ${money(v.rate)}</small></div><button class="btn primary" data-action="new-booking" data-vid="${v.id}" data-from="${from}" data-to="${to}">Book</button></div>`;
+  const no = ({ v, x }) => { const n = nextFree(t, v.id, from, days); return `<div class="av-off taken">${thumb(v)}<div class="av-name"><b>${esc(vName(v))}</b><small>${esc(short(x))}</small></div>${n ? `<button class="btn sm" data-action="ask" data-from="${n}" data-to="${iso(addDays(days, parse(n)))}" aria-label="${esc(vName(v))}, next available ${fmtDate(n)}"><small>Available from</small>${fmtDate(n)}</button>` : ''}</div>`; };
+  const fold = (list, label, open) => list.length ? `<details class="fold" ${open ? 'open' : ''}><summary>${ic('chev')}${label}</summary>${list.join('')}</details>` : '';
+  return `<div class="av-sum"><div class="grow"><b>${free.length ? `${free.length} of ${plural(all.length, 'vehicle')} available` : 'No vehicles available'}</b><small>${fmtDay(from)} to ${fmtDay(to)} · ${plural(days, 'day')}</small></div>${free.length ? `<div class="av-acts"><button class="btn" data-action="pdf-quote">${ic('download')}Quote PDF</button><button class="btn wa" data-action="quote">${ic('chat')}WhatsApp</button></div>` : ''}</div>
+    <div class="list av-list">${free.slice(0, 8).map(yes).join('')}</div>${fold(free.slice(8).map(yes), `Show ${free.length - 8} more`)}${fold(taken.map(no), `Unavailable (${taken.length})`, !free.length || all.length <= 6)}`;
 }
 
 /* Planner: one row per car, one column per day. Tap an empty day to book that
@@ -1102,12 +1100,12 @@ function unblockModal(id) {
 function nextStep(t, r, k) {
   const c = cust(t, r.customerId), v = veh(t, r.vehicleId), first = esc(c.name.split(' ')[0]), busy = activeRental(t, v.id);
   if (r.status === 'cancelled') return `<h2>Booking cancelled</h2><p>${esc(r.cancelWhy)}, ${fmtTs(r.cancelledAt)}.</p>`;
-  if (r.status === 'completed') return `<h2>Rental completed</h2><p>${fmtDate(hadFrom(r))} to ${fmtDate(hadUntil(r))}. Distance travelled: ${fmtKm(r.odoIn - r.odoOut)}.</p><div class="flex">${payChip(r)}</div>`;
+  if (r.status === 'completed') return `<h2>Rental completed</h2><p>Returned ${fmtDate(hadUntil(r))} after ${fmtKm(r.odoIn - r.odoOut)}.</p><div class="flex">${payChip(r)}</div>`;
   if (r.status === 'active') return `<h2>${r.end < TODAY_ISO ? 'Return overdue' : 'Currently on rental'}</h2><p>Return due ${rel(r.end)}: ${when(r.end, r.endTime)}.</p><button class="btn primary big" data-action="move" data-type="in" data-rid="${r.id}">${ic('flag')}Return vehicle</button><button class="btn big" data-action="extend" data-rid="${r.id}">${ic('calendar')}Extend rental</button>`;
   if (k.status !== 'signed') return `<h2>${k.status === 'sent' ? 'Awaiting signature' : 'Signature required'}</h2><p>${k.status === 'sent' ? `The rental agreement was sent to ${first} for electronic signature.` : `Send the rental agreement to ${first} for electronic signature, or complete it in person on this device.`}</p>
     <button class="btn wa big" data-action="k-send" data-id="${k.id}">${ic('chat')}${k.status === 'sent' ? 'Resend on WhatsApp' : 'Send via WhatsApp'}</button><a class="btn big" href="#/sign/${t.id}.${k.id}">${ic('pen')}Sign on this device</a><button class="btn ghost sm" data-action="k-copy" data-id="${k.id}">${ic('link')}Copy signing link</button>`;
   if (busy) return `<h2>Awaiting vehicle return</h2><p>The vehicle is on rental to ${esc(cust(t, busy.customerId).name)} and is due back ${rel(busy.end)}.</p><a class="btn big" href="#/booking/${busy.id}">View current rental</a>`;
-  return `<h2>${r.start < TODAY_ISO ? 'Vehicle not collected' : 'Ready for handover'}</h2><p>Collection ${r.start < TODAY_ISO ? 'was' : 'is'} scheduled for ${when(r.start, r.startTime)}. Complete the vehicle inspection before releasing the keys.</p><button class="btn primary big" data-action="move" data-type="out" data-rid="${r.id}">${ic('key')}Start handover</button>`;
+  return `<h2>${r.start < TODAY_ISO ? 'Vehicle not collected' : 'Ready for handover'}</h2><p>Collection ${r.start < TODAY_ISO ? 'was' : 'is'} scheduled for ${when(r.start, r.startTime)}. Record the odometer and fuel level before releasing the keys.</p><button class="btn primary big" data-action="move" data-type="out" data-rid="${r.id}">${ic('key')}Start handover</button>`;
 }
 PAGES.booking = (t, id, tab) => {
   const r = bookingOf(t, id);
@@ -1118,8 +1116,9 @@ PAGES.booking = (t, id, tab) => {
   let body;
   if (on === 'summary') {
     const moves = t.inspections.filter(i => i.rentalId === r.id), probs = t.issues.filter(i => i.rentalId === r.id);
-    body = `${outstandingCard(t, r)}<div class="cols even">${paymentCard(t, r)}<div class="stack"><div class="card"><h2>Vehicle and dates</h2><dl class="kv"><dt>Vehicle</dt><dd><a href="#/car/${v.id}">${esc(vName(v))}</a></dd><dt>Registration</dt><dd>${plate(v)}</dd><dt>Collection</dt><dd>${when(r.start, r.startTime)}</dd><dt>Return due</dt><dd>${when(r.end, r.endTime)}</dd>${r.status === 'upcoming' || gone ? '' : `<dt>Handed over</dt><dd>${when(hadFrom(r), (moves.find(i => i.type === 'out') || {}).time)}</dd>`}${back ? `<dt>Returned</dt><dd>${when(hadUntil(r), (moves.find(i => i.type === 'in') || {}).time)}${lateDays(r) ? ` <span class="neg">(${plural(lateDays(r), 'day')} overdue)</span>` : ''}</dd>` : ''}${r.replaces ? `<dt>Replaces</dt><dd><a href="#/booking/${r.replaces}">Previous vehicle</a></dd>` : ''}${r.replacedBy ? `<dt>Replaced by</dt><dd><a href="#/booking/${r.replacedBy}">New rental</a></dd>` : ''}${r.odoOut != null ? `<dt>Odometer at handover</dt><dd>${fmtKm(r.odoOut)}</dd>` : ''}${r.odoIn != null ? `<dt>Odometer at return</dt><dd>${fmtKm(r.odoIn)}</dd>` : ''}</dl></div>
-      <div class="card"><div class="card-h"><h2>Inspections</h2>${moves.length ? `<button class="btn sm" data-action="pdf-inspection" data-rid="${r.id}">${ic('download')}Report</button>` : ''}</div>${moves.map(i => moveCard(t, i)).join('') || empty('camera', 'Photos are added at handover and return.')}</div>${activityCard(t, r)}</div></div>
+    body = `${outstandingCard(t, r)}<div class="cols even sum"><div class="stack">${paymentCard(t, r)}${activityCard(t, r)}</div><div class="stack"><div class="card"><h2>Rental period</h2>${(() => { const o = moves.find(i => i.type === 'out'), n = moves.find(i => i.type === 'in'); return period([o ? 'Collected' : 'Collection', o ? hadFrom(r) : r.start, o ? o.time : r.startTime], [n && back ? 'Returned' : 'Return due', back ? hadUntil(r) : r.end, n && back ? n.time : r.endTime], Math.max(1, diffDays(o ? hadFrom(r) : r.start, back ? hadUntil(r) : r.end))); })()}
+      ${lateDays(r) && r.status !== 'upcoming' && !gone ? `<p class="late">${ic('alert')}${plural(lateDays(r), 'day')} overdue</p>` : ''}${facts([['car', 'Vehicle', `<a href="#/car/${v.id}">${esc(vName(v))}</a>`, 'wide'], ['id', 'Registration', esc(v.plate)], r.odoOut != null && ['gauge', 'Odometer out', fmtKm(r.odoOut)], r.odoIn != null && ['gauge', 'Odometer in', fmtKm(r.odoIn)], r.odoIn != null && ['route', 'Distance', fmtKm(r.odoIn - r.odoOut)], r.replaces && ['swap', 'Replaces', `<a href="#/booking/${r.replaces}">Previous vehicle</a>`], r.replacedBy && ['swap', 'Replaced by', `<a href="#/booking/${r.replacedBy}">New rental</a>`]])}</div>
+      <div class="card"><div class="card-h"><h2>Inspections</h2>${moves.length ? `<button class="btn sm" data-action="pdf-inspection" data-rid="${r.id}">${ic('download')}Report</button>` : ''}</div>${moves.map(i => moveCard(t, i)).join('') || empty('camera', 'The handover and return will be recorded here.')}</div></div></div>
       ${probs.length ? `<div class="problem-grid">${probs.map(i => problemCard(t, i)).join('')}</div>` : ''}`;
   } else if (on === 'client') {
     const n = t.rentals.filter(x => x.customerId === c.id).length;
@@ -1166,8 +1165,9 @@ PAGES.customer = (t, id) => {
   return {
     title: c.name, back: '#/customers',
     html: `${c.flagged ? `<div class="warn">${ic('alert')}<span><b>Caution:</b> ${esc(c.flagNote)}</span></div>` : ''}
+    <div class="card profile">${avatar(c.name, 'xl')}<div class="grow"><b>${plural(rs.length, 'rental')}</b><small>Client since ${fmtDate(c.since)}</small>${rs.length ? `<small>${money(sum(rs, billed))} billed in total</small>` : ''}</div>${rs.some(r => r.status === 'active') ? chip('On rental', 'blue') : ''}</div>
     <div class="actions"><button class="btn primary" data-action="new-booking" data-cid="${c.id}">${ic('calendar')}New booking</button><button class="btn" data-action="edit-client" data-cid="${c.id}">${ic('pen')}Edit</button><a class="btn wa" href="${waLink(c, `Hi ${c.name.split(' ')[0]}, this is ${t.owner} from ${t.name}.`)}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a><a class="btn" href="tel:${esc(c.phone.replace(/\s/g, ''))}">${ic('phone')}Call</a></div>
-    <div class="cols"><div class="card"><h2>Rental history</h2>${bookingList(t, rs.slice(0, 10), 'No rentals recorded')}${rs.length > 10 ? `<button class="btn big" data-action="h-client" data-cid="${c.id}">View all ${rs.length} rentals</button>` : ''}</div>
+    <div class="cols"><div class="card"><h2>Rental history</h2>${bookingList(t, rs.slice(0, 6), 'No rentals recorded', '', 'client')}${rs.length > 6 ? `<button class="btn big" data-action="h-client" data-cid="${c.id}">View all ${rs.length} rentals</button>` : ''}</div>
       <div class="stack"><div class="card"><h2>Details</h2>${clientFacts(c)}</div><div class="card"><h2>Documents</h2><div class="docs">${docTile(c, 'id')}${docTile(c, 'licence')}</div></div>
       <button class="btn ghost sm danger" data-action="toggle-flag" data-id="${c.id}">${ic('flag')}${c.flagged ? 'Remove caution' : 'Add caution note'}</button></div></div>`,
   };
@@ -1183,7 +1183,7 @@ const TERMS = [
   'Any accident, damage or mechanical problem must be reported to the owner immediately. The renter is liable for damage not caused by fair wear and tear, up to the excess amount.',
   'Late returns are charged at the daily rate for each day or part of a day.',
   'Any outstanding amount, including fines, fuel, damage and late fees, is payable within 7 days after the vehicle is returned.',
-  'Handover and return photos and odometer readings form part of this agreement.',
+  'The handover and return odometer readings, fuel levels and return photos form part of this agreement.',
 ];
 function contractDoc(t, k) {
   const r = bookingOf(t, k.rentalId), v = veh(t, r.vehicleId), c = cust(t, r.customerId);
@@ -1348,7 +1348,7 @@ async function inspectionPdf(t, r) {
   for (const i of t.inspections.filter(x => x.rentalId === r.id).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))) {
     d.need(i.photos.length ? 260 : 110); d.section(i.type === 'out' ? 'Handover' : 'Return'); d.pairs([['Date and time', when(i.date, i.time)], ['Completed by', i.by], ['Odometer', fmtKm(i.odo)], ['Fuel level', fuelLabel(i.fuel)]]); if (i.notes) d.pairs([['Notes', i.notes]], 1);
     const w = (d.R - d.L - 14) / 2; for (let n = 0; n < i.photos.length; n += 2) { d.need(168); for (const [c2, p] of i.photos.slice(n, n + 2).entries()) { const x = d.L + c2 * (w + 14), im = await d.load(p.src); d.box(x, d.y + 4, w, 140, [.96, .97, .97]); d.image(im, x, d.y + 4, w, 140); d.text(x, d.y + 156, p.label, { size: 8.5, color: [.36, .42, .46] }); } d.y += 166; }
-    if (!i.photos.length) d.para('No photos were recorded for this inspection.', { size: 9, color: [.36, .42, .46] });
+    if (!i.photos.length && i.type === 'in') d.para('No photos were recorded for this inspection.', { size: 9, color: [.36, .42, .46] });
   }
   const iss = t.issues.filter(i => i.rentalId === r.id); if (iss.length) { d.section('Reported issues'); d.table([['Description', 4], ['Status', 1.2], ['Estimated cost', 1.4, 'right']], iss.map(i => [i.title, i.status === 'resolved' ? 'Resolved' : 'Open', i.cost ? money(i.cost) : '-'])); }
   d.save(`Inspection report ${k.number}.pdf`);
@@ -1391,7 +1391,7 @@ function renderSign(id) {
   const r = bookingOf(t, k.rentalId), v = veh(t, r.vehicleId), c = cust(t, r.customerId), days = diffDays(r.start, r.end);
   const back = owner ? `<a class="back" href="#/booking/${r.id}">${ic('back')}Back to ${APP_NAME}</a>` : '';
   const summary = `<div class="sign-car">${thumb(v)}<div class="grow"><b>${esc(vName(v))}</b><small>${fmtDate(r.start)} to ${fmtDate(r.end)} · ${days} day${days === 1 ? '' : 's'}</small></div></div>
-    <dl class="kv"><dt>Collection</dt><dd>${when(r.start, r.startTime)}</dd><dt>Return</dt><dd>${when(r.end, r.endTime)}</dd><dt>Rental total</dt><dd class="strong">${money(r.total)}</dd></dl>`;
+    ${period(['Collection', r.start, r.startTime], ['Return', r.end, r.endTime], days)}<div class="due plain"><span><small>Rental total</small><b>${money(r.total)}</b></span></div>`;
   if (r.status === 'cancelled') { $('#app').innerHTML = `<main class="sign">${back}<div class="card center"><h1>Booking cancelled</h1><p>This booking was cancelled and no longer needs a signature.</p></div></main>`; return; }
   if (k.status === 'signed') {
     $('#app').innerHTML = `<main class="sign">${back}<div class="card"><div class="center"><span class="tick">${ic('check')}</span><h1>Agreement signed</h1><p>Thank you. ${esc(t.name)} has received your signed rental agreement.</p></div>${summary}<button class="btn big" data-action="pdf-agreement" data-tenant="${t.id}" data-id="${k.id}">${ic('download')}Download a copy</button>${owner ? `<a class="btn primary big" href="#/booking/${r.id}">Continue</a>` : ''}</div></main>`;
@@ -1706,7 +1706,7 @@ function moveModal({ type, rid, vid }) {
     title: { out: 'Vehicle handover', in: 'Vehicle return', check: 'Weekly inspection' }[type], sub: `${esc(vName(v))}${r ? ' · ' + esc(cust(t, r.customerId).name) : ''}`,
     submit: { out: 'Complete handover', in: 'Complete return', check: 'Save inspection' }[type],
     body: `${out && k.status !== 'signed' ? `<div class="warn amber">${ic('pen')}<span>The rental agreement has not been signed. <a href="#/booking/${r.id}" data-action="open-booking" data-rid="${r.id}">Sign now</a></span></div>` : ''}
-      ${field('Vehicle photos', `<div class="photo-grid">${SLOTS.map((s, i) => photoSlot(s, i)).join('')}</div>`)}
+      ${out ? '' : field('Vehicle photos', `<div class="photo-grid">${SLOTS.map((s, i) => photoSlot(s, i)).join('')}</div>`)}
       ${field(`Fuel level${back ? ` <small>${fuelLabel(r.fuelOut)} at handover</small>` : ''}`, choice('fuel', [['0', 'Empty'], ['25', '¼'], ['50', '½'], ['75', '¾'], ['100', 'Full']], '100'))}
       ${back ? `<div id="fuel-fee" hidden>${input('fuelFee', 'Refuelling charge (R)', cash(10000))}</div>` : ''}
       ${odoInput('odo', `Odometer (km) <small>last recorded ${fmtKm(min)}</small>`, Math.max(min, tr.odometer), min)}
@@ -1723,7 +1723,7 @@ function moveModal({ type, rid, vid }) {
     onSubmit(d, form) {
       const now = new Date(), odo = Number(d.odo), fuel = Number(d.fuel), bad = d.ok === 'no', what = (d.what || '').trim(), low = back && fuel < r.fuelOut, cost = bad ? Number(d.cost) || 0 : 0, fee = low ? Number(d.fuelFee) || 0 : 0;
       if (bad && d.bill && !cost) return failField(form, 'cost', 'Enter the amount to charge the client.');
-      const shots = SLOTS.filter((x, i) => !photos[i]).length, days = back ? Math.max(1, diffDays(hadFrom(r), TODAY_ISO)) : 1, km = back ? odo - r.odoOut : odo - v.odometer;
+      const shots = out ? 0 : SLOTS.filter((x, i) => !photos[i]).length, days = back ? Math.max(1, diffDays(hadFrom(r), TODAY_ISO)) : 1, km = back ? odo - r.odoOut : odo - v.odometer;
       const skipped = [...(out ? docsMissing(cust(t, r.customerId), {}, r.end) : []), ...(out && k.status !== 'signed' ? ['Signed rental agreement'] : []),
         ...(shots ? [shots === SLOTS.length ? 'Vehicle photos' : `Vehicle photos (${SLOTS.length - shots} of ${SLOTS.length} taken)`] : []),
         ...(due && !('pay' in d) ? ['Payment method'] : []), ...(late && !('late' in d) ? ['Late return fee'] : []), ...(early && !('early' in d) ? ['Early return option'] : []), ...(low && !fee ? ['Refuelling charge'] : [])];
