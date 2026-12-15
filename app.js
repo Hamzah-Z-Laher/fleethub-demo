@@ -744,57 +744,48 @@ PAGES.car = (t, id, tab) => {
 };
 
 /* ---------- calendar ----------
-   Rentals: one coloured bar per booking, and each car keeps its own colour and
-   row. Bars start and end in the middle of a day, so a car that comes back and
-   goes out again on the same day shows as two bars that meet.
-   Shuttle: the number of trips per day. Tap a day to see its details. */
-const CAR_COLOURS = ['#0f766e', '#2563eb', '#b45309', '#7c3aed', '#be185d', '#4d7c0f', '#0e7490', '#9f1239', '#475569'];
-const carColour = (t, v) => CAR_COLOURS[fleet(t).indexOf(v) % CAR_COLOURS.length];
+   Each day only shows what happens on that day. Rentals: how many cars go out and
+   how many come back. Shuttle: the number of trips. Tap a day to see the details. */
 const outUntil = r => r.status === 'active' ? maxS(r.end, TODAY_ISO) : r.end; // a late car is still out today
 const longDay = s => { const d = parse(s); return `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()]} ${d.getDate()} ${MONTHS_LONG[d.getMonth()]}`; };
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-function calendar(t) {
-  const shuttle = mode() === 'shuttle', key = monthKey(ui.calDay), first = parse(key + '-01'), cars = fleet(t);
-  const start = addDays(-((first.getDay() + 6) % 7), first); // weeks start on Monday
-  const weeks = Math.ceil((diffDays(iso(start), key + '-01') + daysInMonth(key)) / 7);
-  const rentals = shuttle ? [] : t.rentals.filter(r => cars.some(v => v.id === r.vehicleId));
-  let grid = '';
-  for (let w = 0; w < weeks; w++) {
-    const days = Array.from({ length: 7 }, (_, i) => iso(addDays(w * 7 + i, start))), from = days[0], to = days[6];
-    const cells = days.map(d => {
-      let inner = '', label;
-      if (shuttle) {
-        const ts = t.trips.filter(x => x.date === d), due = ts.some(x => !x.paid);
-        label = `${ts.length} trip${ts.length === 1 ? '' : 's'}${due ? ', not all paid' : ''}`;
-        if (ts.length) inner = `<span class="trips ${due ? 'due' : ''}">${ts.length}<i> trip${ts.length === 1 ? '' : 's'}</i></span>`;
-      } else label = `${rentals.filter(r => r.start <= d && outUntil(r) >= d).length} bookings`;
-      return `<button class="day ${monthKey(d) === key ? '' : 'off'} ${d === TODAY_ISO ? 'today' : ''} ${d === ui.calDay ? 'sel' : ''}" data-action="cal-day" data-d="${d}" aria-pressed="${d === ui.calDay}" aria-label="${longDay(d)}, ${label}"><b>${parse(d).getDate()}</b>${inner}</button>`;
-    }).join('');
-    const bars = rentals.filter(r => r.start <= to && outUntil(r) >= from).map(r => {
-      const v = veh(t, r.vehicleId), end = outUntil(r), a = r.start < from ? 0 : diffDays(from, r.start) + .5, b = end > to ? 7 : diffDays(from, end) + .5;
-      return b > a ? `<span class="bar ${r.start < from ? 'cut-l' : ''} ${end > to ? 'cut-r' : ''}" style="--a:${a};--w:${b - a};--row:${cars.indexOf(v)};--c:${carColour(t, v)}">${esc(cust(t, r.customerId).name)}</span>` : '';
-    }).join('');
-    grid += `<div class="week">${cells}<div class="bars" aria-hidden="true">${bars}</div></div>`;
+function dayCell(t, d, key) {
+  let inner = '', label;
+  if (mode() === 'shuttle') {
+    const ts = t.trips.filter(x => x.date === d), due = ts.some(x => !x.paid);
+    label = plural(ts.length, 'trip') + (due ? ', not all paid' : '');
+    if (ts.length) inner = `<span class="trips ${due ? 'due' : ''}">${ts.length}<i> trip${ts.length === 1 ? '' : 's'}</i></span>`;
+  } else {
+    const out = t.rentals.filter(r => r.start === d).length, back = t.rentals.filter(r => outUntil(r) === d).length;
+    label = `${out} going out, ${back} coming back`;
+    inner = `<span class="evs">${out ? `<span class="ev out">${ic('key')}<i>${out} out</i></span>` : ''}${back ? `<span class="ev in">${ic('flag')}<i>${back} back</i></span>` : ''}</span>`;
   }
-  return `<div class="card cal" style="--rows:${shuttle ? 1 : cars.length}">
+  return `<button class="day ${monthKey(d) === key ? '' : 'off'} ${d === TODAY_ISO ? 'today' : ''} ${d === ui.calDay ? 'sel' : ''}" data-action="cal-day" data-d="${d}" aria-pressed="${d === ui.calDay}" aria-label="${longDay(d)}, ${label}"><b>${parse(d).getDate()}</b>${inner}</button>`;
+}
+function calendar(t) {
+  const key = monthKey(ui.calDay), first = parse(key + '-01'), shuttle = mode() === 'shuttle';
+  const start = addDays(-((first.getDay() + 6) % 7), first); // weeks start on Monday
+  const cells = Math.ceil((diffDays(iso(start), key + '-01') + daysInMonth(key)) / 7) * 7;
+  return `<div class="card cal ${shuttle ? 'shuttle' : ''}">
     <div class="cal-h"><button class="btn icon" data-action="cal-month" data-d="-1" aria-label="Previous month">${ic('back')}</button><b>${monthLabel(key, true)}</b><button class="btn icon flip" data-action="cal-month" data-d="1" aria-label="Next month">${ic('back')}</button>
       ${ui.calDay === TODAY_ISO ? '' : `<button class="btn sm" data-action="cal-day" data-d="${TODAY_ISO}">Today</button>`}</div>
-    <div class="dow" aria-hidden="true">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('')}</div>${grid}
-    <div class="cal-key">${shuttle ? '<span style="--c:var(--amber)">Not all paid yet</span>' : cars.map(v => `<span style="--c:${carColour(t, v)}">${esc(v.model)}</span>`).join('')}</div></div>`;
+    <div class="cal-key">${shuttle ? '<span class="trips">Trips</span><span class="trips due">Not all paid</span>' : `<span class="ev out">${ic('key')}Going out</span><span class="ev in">${ic('flag')}Coming back</span>`}</div>
+    <div class="month-grid">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span class="dow" aria-hidden="true">${d}</span>`).join('')}${Array.from({ length: cells }, (_, i) => dayCell(t, iso(addDays(i, start)), key)).join('')}</div></div>`;
 }
 
 function dayPanel(t) {
   const d = ui.calDay, title = `<h2>${d === TODAY_ISO ? 'Today, ' : ''}${longDay(d)}</h2>`;
   if (mode() === 'shuttle') {
     const ts = t.trips.filter(x => x.date === d).sort((a, b) => a.time.localeCompare(b.time));
-    return `<div class="card">${title}${ts.length ? `<p class="day-sum">${ts.length} trip${ts.length === 1 ? '' : 's'}, ${money(sum(ts, x => x.amount))}</p>` : ''}${tripList(ts, 'No trips on this day')}<button class="btn big" data-action="new-trip" data-date="${d}">${ic('plus')}Log a trip for this day</button></div>`;
+    return `<div class="card">${title}${ts.length ? `<p class="day-sum">${plural(ts.length, 'trip')}, ${money(sum(ts, x => x.amount))}</p>` : ''}${tripList(ts, 'No trips on this day')}<button class="btn big" data-action="new-trip" data-date="${d}">${ic('plus')}Log a trip for this day</button></div>`;
   }
-  const kind = r => r.start === d ? ['Pickup', 'green', 0] : outUntil(r) === d ? ['Return', 'amber', 1] : ['Out', 'blue', 2];
-  const on = t.rentals.filter(r => r.start <= d && outUntil(r) >= d).sort((a, b) => kind(a)[2] - kind(b)[2]);
-  const free = fleet(t).filter(v => !t.rentals.some(r => r.vehicleId === v.id && r.start <= d && outUntil(r) > d));
-  return `<div class="card">${title}<div class="list">${on.map(r => { const v = veh(t, r.vehicleId), [label, cls] = kind(r);
-    return `<a class="row" href="#/booking/${r.id}" style="--c:${carColour(t, v)}"><i class="car-dot"></i>${thumb(v)}<span class="grow"><b>${esc(cust(t, r.customerId).name)}</b><small>${esc(v.model)} · ${fmtShort(r.start)} to ${fmtShort(r.end)}</small></span>${chip(label, cls)}</a>`; }).join('') || empty('calendar', 'Nothing booked on this day')}</div>
-    ${d >= TODAY_ISO ? `<p class="day-sum"><b>Free cars:</b> ${free.length ? free.map(v => esc(v.model)).join(', ') : 'none'}</p>${free.length ? `<button class="btn big" data-action="new-booking" data-start="${d}">${ic('plus')}Book for this day</button>` : ''}` : ''}</div>`;
+  const group = (name, cls, rs, note) => rs.length ? `<h3 class="${cls}">${name}</h3><div class="list">${rs.map(r => { const v = veh(t, r.vehicleId);
+    return `<a class="row" href="#/booking/${r.id}">${thumb(v)}<span class="grow"><b>${esc(v.model)}</b><small>${esc(cust(t, r.customerId).name)}${note ? `, back ${fmtShort(outUntil(r))}` : ''}</small></span>${ic('chev', 'go')}</a>`; }).join('')}</div>` : '';
+  const rs = t.rentals, html = group('Going out', 'out', rs.filter(r => r.start === d), true) + group('Coming back', 'in', rs.filter(r => outUntil(r) === d), false) + group('Already out', '', rs.filter(r => r.start < d && outUntil(r) > d), true);
+  const free = fleet(t).filter(v => !rs.some(r => r.vehicleId === v.id && r.start <= d && outUntil(r) > d));
+  return `<div class="card day-panel">${title}${html || '<p class="day-sum">No cars are out on this day.</p>'}
+    ${d >= TODAY_ISO ? `<h3>Free to book</h3><p class="day-sum">${free.length ? free.map(v => esc(v.model)).join(', ') : 'No cars are free'}</p>${free.length ? `<button class="btn big" data-action="new-booking" data-start="${d}">${ic('plus')}Book for this day</button>` : ''}` : ''}</div>`;
 }
 const calendarView = t => `<div class="cols cal-cols">${calendar(t)}${dayPanel(t)}</div>`;
 

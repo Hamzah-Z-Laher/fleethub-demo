@@ -12,7 +12,7 @@ It is plain HTML, CSS and JavaScript, with no build step and no backend. All dat
 - **Login**: tap a business. Mohammed chooses **Rentals** (teal) or **Shuttle** (blue), and can switch at the top of any page. Each side has its own pages, income and reports.
 - **Home**: the main buttons, what is coming up, and what needs attention.
 - **Bookings**: each booking has one page with four steps: booked, signed, handed over, returned. It always shows the next thing to do.
-- **Calendar**: a month view of every booking, with a colour per car. Tap a day to see pickups, returns and free cars, or to book for that day. The shuttle side shows trips per day.
+- **Calendar**: a month view that shows how many cars go out and come back each day. Tap a day to see the details and free cars, or to book for that day. The shuttle side shows trips per day.
 - **Contracts**: sent on WhatsApp or signed on the spot, then printed or saved as a PDF.
 - **Hand over and return**: photos, fuel and km in one short form. Problems are added when a car comes back.
 - **Cars**: photos, km, next service, licence disc, live map and problems.
