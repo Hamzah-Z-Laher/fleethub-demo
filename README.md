@@ -10,18 +10,19 @@ It is plain HTML, CSS and JavaScript, with no build step and no backend. All dat
 
 ## What the demo shows
 - **Login**: select a business. Mohammed chooses **Rentals** (teal) or **Shuttle** (blue) and can switch at the top of any page. Each side has its own pages, income and reports.
-- **Home**: vehicles available today, the main actions and upcoming collections and returns. The bell lists notifications.
-- **New booking**: four steps: rental dates, vehicle, client, then review and confirm. Vehicles and clients are found by searching, so it suits a large fleet and client base.
-- **Required items**: an ID or passport copy, driver's licence copy, signed agreement, vehicle photos and payment method are requested. Staff can continue without them after confirming, and the booking records what was skipped.
-- **Availability**: see which vehicles are available for any dates, with prices and the next available date. Send a quote on WhatsApp or book straight away. The planner shows four weeks with one row per vehicle.
-- **Rental history**: search by client, mobile number, ID, registration, vehicle, payment or dates. Select one date to see who had a vehicle that day, for example for a traffic fine. Results can be exported to Excel.
-- **One record per rental**: payments, client details and documents, Cartrack trips for that period, inspection photos and the signed agreement.
-- **Handover and return**: photos, fuel, odometer, payment, late fees, deposit refunds and new damage.
-- **Changes**: extend a rental, and block dates for a service.
-- **Vehicles and clients**: details, documents, live map, issues and full rental history, with caution notes for clients.
-- **Shuttle trips**: record trips and payments.
-- **Reports** (in the account menu): income, expenses and profit per month and per vehicle, with an Excel export.
-- Light and dark mode.
+- **Home**: today's fleet at a glance, the main actions and upcoming collections and returns. The bell lists notifications and the search icon finds any client, vehicle or rental.
+- **Bookings**: check availability and send a quote, book in four steps, change or cancel a booking, and record a no-show. Collection and return have a date and a time.
+- **During a rental**: extend it, replace the vehicle, or add charges such as traffic fines, fuel, damage and tolls.
+- **Handover and return**: photos, fuel, odometer and payment. Late and early returns, refuelling and damage can be charged at return.
+- **Payments**: cash, EFT or card, part payments, refunds, corrections and WhatsApp reminders.
+- **Checks**: every form is checked, for example South African ID numbers, mobile numbers, duplicate clients and registrations, licence expiry, odometer readings and dates. Required items can only be skipped after confirming, and this is recorded.
+- **Activity**: every booking keeps a log with the date and time of each step.
+- **PDF downloads**: rental agreement, invoice, inspection report, quotation, rental history and monthly report.
+- **Rental history**: search by client, mobile number, ID, registration, vehicle, payment or dates. Select one date to see who had a vehicle that day.
+- **Vehicles**: details, live map, issues, service and licence disc renewals, and blocked dates. Vehicles can be edited or removed, and their history is kept.
+- **Clients**: details, documents, rental history and caution notes.
+- **Shuttle trips** and **Reports** (in the account menu), with Excel exports.
+- Light and dark mode. Dates are shown as dd/mm/yyyy.
 
 ## Notes for the demo
 - Tap the round initial at the top right for **Reset demo data**, dark mode and sign out.
