@@ -298,7 +298,7 @@ span.ph img { object-fit: contain; }
 .free-cars { display: flex; gap: 10px; overflow-x: auto; margin: 0 -18px; padding: 2px 18px 14px; scrollbar-width: none; }
 .free-cars::-webkit-scrollbar { display: none; }
 .free-cars button { flex: 0 0 148px; display: block; padding: 0 0 10px; border: 1px solid var(--border); border-radius: 16px; background: none; overflow: hidden; text-align: left; cursor: pointer; transition: border-color .15s, transform .3s var(--spring); }
-.free-cars button:hover { border-color: var(--accent); transform: translateY(-2px); }
+.free-cars button:hover { border-color: var(--accent); }
 .free-cars .thumb-car { display: block; width: 100%; height: 86px; border: 0; border-radius: 0; margin-bottom: 8px; }
 .free-cars b, .free-cars small { display: block; padding: 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .asks-row { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
@@ -346,6 +346,42 @@ span.ph img { object-fit: contain; }
 .stats.tall { grid-template-columns: minmax(0, 1fr); margin: 0; }
 .stat small { display: block; color: var(--accent-text); font-weight: 600; margin-top: 2px; }
 .page > .card + .quick { margin-top: 16px; }
+
+/* new booking steps */
+.modal.tall { height: min(720px, calc(100dvh - 40px)); }
+.modal.tall .modal-b { flex: 1; align-content: start; }
+.modal-f { display: flex; gap: 10px; }
+.modal-f [data-back] { width: auto; flex: 0 0 110px; }
+.wiz-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.wiz-bar i { height: 4px; border-radius: 4px; background: var(--border); transition: background .3s; }
+.wiz-bar i.on { background: var(--accent); }
+.wiz-view { display: grid; gap: 16px; }
+.wiz-view > * { min-width: 0; }
+.wiz-view .search, .modal .search { margin: 0; }
+.wiz-view .card-h { margin: 0; }
+.wiz-view .card-h h3 { font-size: 16px; }
+.types { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -22px; padding: 0 22px; }
+.types .ask { flex-shrink: 0; padding: 7px 14px; font-size: 13.5px; }
+.found-n { font-size: 13.5px; font-weight: 600; color: var(--muted); padding: 2px 8px 4px; }
+.row.pick.sel { background: var(--accent-soft); }
+.row.pick.add { border: 1px dashed var(--border-strong); padding: 8px 12px; }
+.row.taken { cursor: default; }
+.chosen { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; background: var(--surface-2); }
+.chosen b, .chosen small { display: block; }
+.warn-t { color: var(--amber-text); }
+.kv .link { margin-left: 8px; }
+.pslot.ok { border: 1px solid var(--border-strong); background: var(--green-soft); color: var(--green-text); cursor: default; }
+/* required items that are missing */
+.modal { position: relative; }
+.sure { position: absolute; inset: 0; z-index: 5; display: grid; align-items: end; padding: 14px; background: rgba(12, 16, 18, .45); animation: fade .18s ease-out; }
+.sure-box { display: grid; gap: 10px; max-height: 100%; overflow-y: auto; padding: 22px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-lg); animation: rise .26s var(--ease); }
+.sure-ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--amber-soft); color: var(--amber-text); }
+.sure-box h3 { font-size: 19px; font-weight: 700; }
+.sure-box p { color: var(--muted); }
+.sure-box ul { padding-left: 20px; margin-bottom: 6px; display: grid; gap: 3px; font-weight: 600; }
+.sure-box small { text-align: center; }
+.todo-card .row { padding: 8px 4px; }
+.todo-card .note { margin-top: 8px; }
 
 /* rental history */
 .filters { display: grid; gap: 14px; }
@@ -431,22 +467,14 @@ select.input { appearance: none; -webkit-appearance: none; padding-right: 40px; 
 
 .choice { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .wrap .choice { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.choice label, .routes label, .car-pick label { position: relative; cursor: pointer; }
-.choice input, .routes input, .car-pick input, .pslot input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.choice label, .routes label { position: relative; cursor: pointer; }
+.choice input, .routes input, .pslot input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .choice span, .routes span { display: grid; place-items: center; min-height: 46px; padding: 6px 8px; border-radius: 14px; border: 1px solid var(--border-strong); font-weight: 500; text-align: center; line-height: 1.2; transition: .15s; }
 .choice input:checked + span, .routes input:checked + span { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--accent); }
-.choice input:focus-visible + span, .routes input:focus-visible + span, .car-pick input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.choice input:focus-visible + span, .routes input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .routes { display: grid; gap: 8px; }
 .routes span { justify-items: start; text-align: left; padding: 6px 16px; }
 
-.car-pick { display: flex; gap: 10px; overflow-x: auto; margin: 0 -22px; padding: 3px 22px 8px; scrollbar-width: thin; }
-.car-pick label { flex: 0 0 132px; }
-.car-pick label > span { display: block; border-radius: 16px; overflow: hidden; border: 1px solid var(--border-strong); padding-bottom: 9px; transition: .15s; }
-.car-pick img, .car-pick .nopic { width: 100%; height: 78px; object-fit: contain; background: #fff; margin-bottom: 7px; }
-.car-pick b, .car-pick small { display: block; padding: 0 11px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
-.car-pick small { font-size: 13px; }
-.car-pick input:checked + span { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.car-pick input:disabled + span { opacity: .45; filter: grayscale(1); cursor: not-allowed; }
 .total { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 14px 16px; border-radius: 16px; background: var(--accent-soft); }
 .total b { font-size: 22px; font-weight: 700; color: var(--accent-text); }
 .total .link { justify-self: start; }
@@ -541,50 +569,48 @@ select.input { appearance: none; -webkit-appearance: none; padding-right: 40px; 
 .paper-foot { margin-top: 22px; font-size: 12.5px; color: #6b7484; }
 
 /* ---------- motion (see the notes in app.js) ---------- */
-@keyframes from-side { from { opacity: 0; transform: translateX(var(--dx, 40px)); } }
-@keyframes from-below { from { opacity: 0; transform: translateY(26px); } }
-@keyframes from-back { from { opacity: 0; transform: scale(.975); } }
-@keyframes drive-in { from { opacity: 0; transform: translateX(70px); } }
-@keyframes item-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@keyframes from-side { from { opacity: 0; transform: translateX(var(--dx, 16px)); } }
+@keyframes from-below { from { opacity: 0; transform: translateY(12px); } }
+@keyframes from-back { from { opacity: 0; transform: scale(.99); } }
+@keyframes item-in { from { opacity: 0; transform: translateY(6px); } }
 @keyframes wipe { from { clip-path: inset(0 100% 0 0 round 11px); } to { clip-path: inset(0 0 0 0 round 11px); } }
 @keyframes grow-up { from { transform: scaleY(0); } }
 @keyframes grow-right { from { transform: scaleX(0); } }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
-@keyframes pop { from { opacity: 0; transform: scale(.9) translateY(-8px); } }
-@keyframes picked { 40% { transform: scale(.94); } }
+@keyframes pop { from { opacity: 0; transform: scale(.97) translateY(-4px); } }
+@keyframes picked { 40% { transform: scale(.98); } }
 @keyframes fade { from { opacity: 0; } }
-@keyframes tick { from { opacity: 0; transform: scale(.4); } }
+@keyframes tick { from { opacity: 0; transform: scale(.8); } }
 @keyframes draw { from { stroke-dashoffset: 26; } }
 @keyframes pulse { from { transform: scale(.7); opacity: .5; } to { transform: scale(2.8); opacity: 0; } }
 @keyframes sheet { from { transform: translateY(100%); } }
-@keyframes ring { 0%, 100% { transform: none; } 15% { transform: rotate(16deg); } 35% { transform: rotate(-13deg); } 55% { transform: rotate(9deg); } 75% { transform: rotate(-5deg); } }
+@keyframes ring { 0%, 100% { transform: none; } 25% { transform: rotate(9deg); } 55% { transform: rotate(-7deg); } 80% { transform: rotate(3deg); } }
 @keyframes gone { to { opacity: 0; } }
 
 /* sections follow each other in */
-.page.enter > * { animation: from-side .55s var(--spring) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+.page.enter > * { animation: from-side .36s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 24ms); }
 .page.enter[data-move="first"] > *, .page.enter[data-move="open"] > * { animation-name: from-below; }
-.page.enter[data-move="back"] > * { animation: from-back .32s var(--ease) backwards; }
-.tab-in { animation: from-side .42s var(--spring) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+.page.enter[data-move="back"] > * { animation: from-back .24s var(--ease) backwards; }
+.tab-in { animation: from-side .3s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 20ms); }
 /* and so do the things inside them */
-.enter .item { animation: item-in .5s var(--spring) backwards; animation-delay: calc(90ms + var(--n, 0) * 34ms); }
-.enter[data-move="back"] .item, .enter[data-move="back"] .pic img, .enter[data-move="back"] .free-cars img { animation: none !important; }
-.enter .car-card .pic img, .login.enter .side-tile img, .enter .free-cars img { animation: drive-in .8s var(--spring) backwards; animation-delay: calc(120ms + var(--n, 0) * 60ms); }
-.p-bar { animation: wipe .6s var(--ease) backwards; }
+.enter .item { animation: item-in .32s var(--ease) backwards; animation-delay: calc(50ms + var(--n, 0) * 18ms); }
+.enter[data-move="back"] .item { animation: none; }
+.p-bar { animation: wipe .42s var(--ease) backwards; }
 .p-row:nth-child(3) .p-bar { animation-delay: .05s; } .p-row:nth-child(4) .p-bar { animation-delay: .1s; } .p-row:nth-child(5) .p-bar { animation-delay: .15s; } .p-row:nth-child(n+6) .p-bar { animation-delay: .2s; }
-.enter .chart rect { animation: grow-up .7s var(--spring) backwards; transform-box: fill-box; transform-origin: bottom; }
+.enter .chart rect { animation: grow-up .48s var(--ease) backwards; transform-box: fill-box; transform-origin: bottom; }
 .enter .chart g:nth-of-type(2) rect { animation-delay: .05s; } .enter .chart g:nth-of-type(3) rect { animation-delay: .1s; } .enter .chart g:nth-of-type(4) rect { animation-delay: .15s; } .enter .chart g:nth-of-type(5) rect { animation-delay: .2s; } .enter .chart g:nth-of-type(6) rect { animation-delay: .25s; }
 .steps li::before { transform-origin: left; animation: grow-right .5s var(--ease) backwards; }
 .steps li:nth-child(3)::before { animation-delay: .15s; } .steps li:nth-child(4)::before { animation-delay: .3s; }
-.login.enter > * { animation: from-below .6s var(--spring) backwards; }
+.login.enter > * { animation: from-below .42s var(--ease) backwards; }
 .login.enter > :nth-child(2) { animation-delay: .08s; } .login.enter > :nth-child(3) { animation-delay: .16s; }
 /* small touches */
-.btn, .qa, .side-tile, .car-card { transition: background .15s, border-color .15s, box-shadow .2s, transform .4s var(--spring); }
-.btn:active, .qa:active, .side-tile:active, .car-card:active, .bell:active, .acct-btn:active { transform: scale(.95); }
-.choice input:checked + span, .routes input:checked + span { animation: picked .35s var(--spring); }
-.bell.ring .ic { animation: ring 1s ease-in-out .7s; transform-origin: 50% 10%; }
+.btn, .qa, .side-tile, .car-card { transition: background .15s, border-color .15s, box-shadow .2s, transform .2s var(--ease); }
+.btn:active, .qa:active, .side-tile:active, .car-card:active, .bell:active, .acct-btn:active { transform: scale(.98); }
+.choice input:checked + span, .routes input:checked + span { animation: picked .24s var(--ease); }
+.bell.ring .ic { animation: ring .7s ease-in-out .6s; transform-origin: 50% 10%; }
 .bell.ring em { animation: tick .5s var(--spring) .5s backwards; }
-.toast .ic path, .tick .ic path { stroke-dasharray: 26; animation: draw .45s var(--ease) .15s backwards; }
-.menu.open .row { animation: item-in .35s var(--spring) backwards; }
+.toast:not(.error) .ic path, .tick .ic path { stroke-dasharray: 26; animation: draw .45s var(--ease) .15s backwards; }
+.menu.open .row { animation: item-in .24s var(--ease) backwards; }
 .menu.open .row:nth-child(3) { animation-delay: .03s; } .menu.open .row:nth-child(4) { animation-delay: .06s; } .menu.open .row:nth-child(n+5) { animation-delay: .09s; }
 
 /* moving between pages: nav and header stay put, the car picture travels */
@@ -598,14 +624,14 @@ select.input { appearance: none; -webkit-appearance: none; padding-right: 40px; 
 ::view-transition-group(page), ::view-transition-group(top), ::view-transition-group(nav), ::view-transition-group(toasts), ::view-transition-group(modal) { animation: none; }
 ::view-transition-old(top), ::view-transition-old(nav), ::view-transition-old(toasts), ::view-transition-old(modal) { display: none; }
 ::view-transition-new(page), ::view-transition-new(top), ::view-transition-new(nav), ::view-transition-new(toasts), ::view-transition-new(modal) { animation: none; mix-blend-mode: normal; }
-::view-transition-old(page) { animation: gone .13s ease-out both; mix-blend-mode: normal; }
-::view-transition-group(car-pic) { animation-duration: .5s; animation-timing-function: var(--spring); }
+::view-transition-old(page) { animation: gone .11s ease-out both; mix-blend-mode: normal; }
+::view-transition-group(car-pic) { animation-duration: .4s; animation-timing-function: cubic-bezier(.3, .75, .2, 1); }
 ::view-transition-group(top), ::view-transition-group(nav) { z-index: 2; }
 ::view-transition-group(modal), ::view-transition-group(toasts) { z-index: 3; }
 ::view-transition-old(car-pic), ::view-transition-new(car-pic) { width: 100%; height: 100%; object-fit: contain; }
 
 /* ---------- tablet and phone: the nav pill floats at the bottom ---------- */
-@media (max-width: 1099px) {
+@media (max-width: 1159px) {
   .nav { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); width: max-content; max-width: calc(100% - 20px); }
   .main-nav { --pad: 6px; gap: 0; }
   .main-nav a { height: 48px; min-width: 54px; padding: 0 15px; font-size: 14.5px; }
@@ -640,7 +666,8 @@ select.input { appearance: none; -webkit-appearance: none; padding-right: 40px; 
   .plan { --cw: 42px; --car: 88px; margin: 0 -14px; }
   .p-car { font-size: 12px; padding: 7px 6px 7px 14px; }
   .asks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
-  .ask { padding: 9px 2px; font-size: 13px; white-space: nowrap; }
+  .asks .ask { padding: 9px 1px; font-size: 13px; white-space: nowrap; letter-spacing: -.01em; }
+  .modal.tall { height: 92dvh; }
   .p-car .thumb-car { width: 64px; height: 36px; }
   .free-cars { margin: 0 -14px; padding: 2px 14px 14px; }
   .stats.tall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -656,7 +683,7 @@ select.input { appearance: none; -webkit-appearance: none; padding-right: 40px; 
   .paper-grid, .sigs { grid-template-columns: 1fr; }
 
   .modal-backdrop { padding: 0; place-items: end stretch; }
-  .modal { width: 100%; max-height: 92dvh; border-radius: 26px 26px 0 0; animation: sheet .5s var(--spring); }
+  .modal { width: 100%; max-height: 92dvh; border-radius: 26px 26px 0 0; animation: sheet .34s cubic-bezier(.25, .85, .3, 1); }
   .modal-f { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
   .modal-backdrop.closing .modal { transform: translateY(100%); opacity: 1; }
 
