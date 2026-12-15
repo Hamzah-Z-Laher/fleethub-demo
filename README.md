@@ -10,16 +10,17 @@ It is plain HTML, CSS and JavaScript, with no build step and no backend. All dat
 
 ## What the demo shows
 - **Login**: tap a business. Mohammed chooses **Rentals** (teal) or **Shuttle** (blue), and can switch at the top of any page. Each side has its own pages, income and reports.
-- **Home**: the main buttons, what is coming up, and what needs attention.
+- **Home**: which cars are free today, the main buttons and what is coming up. The bell shows what needs attention.
 - **Rental history**: search by client, phone, ID, number plate, car, payment or dates to see who had which car and when. Pick one date to see who had a car on that day, for example for a traffic fine. Results can be downloaded for Excel.
 - **One record per rental**: payment (cash, EFT or card, deposit and what is still owed), client details with ID copies, Cartrack trips for that period, photos and the signed contract.
-- **Bookings**: cars that are out and bookings still to come. Each one shows the next thing to do: sign, hand over or return.
+- **Bookings**: pick the dates a caller wants and see which cars are free, what they cost and when the others are free again. Send the prices on WhatsApp or book straight away. The planner shows four weeks with one row per car.
+- **Changes**: let a client keep a car longer, charge late days on return, and block dates for a service.
 - **Contracts**: sent on WhatsApp or signed on the spot, then printed or saved as a PDF.
 - **Hand over and return**: photos, fuel, km and payment in one short form. Problems are added when a car comes back.
 - **Cars**: photos, km, next service, licence disc, live map, problems and who had the car.
 - **Clients**: details, documents and every rental, with a warning for clients to be careful with.
 - **Shuttle trips**: pick a route, check the price, choose how it was paid, done.
-- **Reports**: income, expenses and profit per month and per car, with a download for Excel.
+- **Reports** (in the account menu): income, expenses and profit per month and per car, with a download for Excel.
 - Light and dark mode.
 
 ## Notes for the demo
