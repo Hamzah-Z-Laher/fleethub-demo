@@ -372,7 +372,10 @@ if (!state || state.version !== 1 || (!state.dirty && state.seededOn !== TODAY_I
 
 try { document.documentElement.dataset.theme = localStorage.getItem('fleethub-theme') || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
 
-const ui = { vTab: 'overview', vTabFor: null, rTab: 'active', custQ: '', custF: 'all', kF: 'all', rVeh: 'all', rMonth: CUR_MONTH };
+const MQ = window.matchMedia('(max-width: 760px)');
+const isMobile = () => MQ.matches;
+
+const ui = { iTab: 'open', vTab: 'overview', vTabFor: null, rTab: 'active', custQ: '', custF: 'all', kF: 'all', rVeh: 'all', rMonth: CUR_MONTH };
 
 /* ---------- data accessors ---------- */
 const T = () => state.tenants[state.session.tenant];
@@ -442,6 +445,17 @@ function route() {
   return { page: page || 'dashboard', id: decodeURIComponent(id) };
 }
 
+let lastRoute = null;
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function countUp(el) {
+  const target = Number(el.dataset.count) || 0, isMoney = el.hasAttribute('data-money'), dur = 700, t0 = performance.now();
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3), v = Math.round(target * e);
+    el.textContent = isMoney ? money(v) : num(v);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 function render() {
   const { page, id } = route();
   document.body.classList.remove('print-paper');
@@ -451,7 +465,17 @@ function render() {
   let p = PAGES[page] ? page : 'dashboard';
   if (p === 'trips' && !hasShuttle(t)) p = 'dashboard';
   const out = PAGES[p](t, id);
+  const key = p + '/' + id;
+  const navigated = key !== lastRoute;
+  lastRoute = key;
   $('#app').innerHTML = shell(t, p, out);
+  const pageEl = $('.page');
+  if (navigated && !reduceMotion()) {
+    pageEl.classList.add('enter');
+    $$('.list', pageEl).forEach(l => $$(':scope > .row', l).slice(0, 14).forEach((r, i) => { r.style.setProperty('--i', i); r.classList.add('stagger'); }));
+    $$('[data-count]', pageEl).forEach(countUp);
+  } else if (ui.soft && !reduceMotion()) pageEl.classList.add('soft');
+  ui.soft = false;
   bindShell(t);
   if (out.after) out.after();
 }
@@ -462,8 +486,10 @@ function shell(t, page, out) {
   const openI = t.issues.filter(i => i.status !== 'resolved').length;
   const nav = NAV.filter(n => n[0] !== 'trips' || hasShuttle(t)).map(([k, l, i]) =>
     `<a href="#/${k}" class="${navKey === k ? 'active' : ''}">${ic(i)}<span>${l}</span>${k === 'issues' && openI ? `<em class="badge">${openI}</em>` : ''}${k === 'rentals' && awaiting ? `<em class="badge">${awaiting}</em>` : ''}</a>`).join('');
-  const bottom = [['dashboard', 'Home', 'home'], ['vehicles', 'Vehicles', 'car'], ['rentals', 'Rentals', 'calendar'], ['customers', 'Clients', 'users'], ['issues', 'Issues', 'alert']]
-    .map(([k, l, i]) => `<a href="#/${k}" class="${navKey === k ? 'active' : ''}">${ic(i)}<span>${l}</span></a>`).join('');
+  const inMore = ['issues', 'reports', 'trips'].includes(navKey);
+  const bottom = [['dashboard', 'Home', 'home'], ['vehicles', 'Cars', 'car'], ['rentals', 'Rentals', 'file'], ['customers', 'Clients', 'users']]
+    .map(([k, l, i]) => `<a href="#/${k}" class="${navKey === k ? 'active' : ''}">${ic(i)}<span>${l}</span>${k === 'rentals' && awaiting ? '<i class="dot-badge"></i>' : ''}</a>`).join('')
+    + `<a href="#" data-action="open-sidebar" class="${inMore ? 'active' : ''}">${ic('menu')}<span>More</span>${openI ? '<i class="dot-badge"></i>' : ''}</a>`;
   return `<div class="layout">
     <div class="scrim" id="scrim" data-action="close-sidebar"></div>
     <aside class="sidebar glass" id="sidebar">
@@ -478,13 +504,12 @@ function shell(t, page, out) {
     </aside>
     <main class="main">
       <header class="topbar">
-        <button class="btn icon menu-btn" data-action="open-sidebar" aria-label="Menu">${ic('menu')}</button>
-        <div class="page-title">
+                <div class="page-title">
           ${out.back ? `<a class="back" href="${out.back}">${ic('back')}Back</a>` : ''}
           <h1>${esc(out.title)}</h1>${out.sub ? `<p>${esc(out.sub)}</p>` : ''}
         </div>
         <div class="top-actions">
-          ${out.actions || ''}
+          <div class="page-actions">${out.actions || ''}</div>
           <div class="new-wrap"><button class="btn primary" data-action="new-menu" aria-label="New">${ic('plus')}<span class="hide-m">New</span></button>
             <div class="menu glass" id="new-menu">${NEW_ITEMS(t).map(([a, l, i]) => `<button data-action="${a}">${ic(i)}${l}</button>`).join('')}</div></div>
         </div>
@@ -533,6 +558,7 @@ function vehicleRow(t, v, extra = '') {
   else if (a) s = `${cust(t, a.customerId).name} · ${a.end < TODAY_ISO ? 'was due ' + rel(a.end) : 'returns ' + rel(a.end)}`;
   else if (nx) s = `Next: ${cust(t, nx.customerId).name}, ${rel(nx.start)}`;
   else s = 'Ready to rent';
+  if (isMobile()) return `<div class="row" data-go="#/vehicle/${v.id}"><div class="thumb-car sm">${carSVG(v)}</div><div class="grow"><div class="t">${esc(vName(v))}</div><div class="s">${esc(s)}</div></div>${chip(st.label, st.cls)}</div>`;
   return `<div class="row" data-go="#/vehicle/${v.id}">
     <div class="thumb-car" style="--c:${v.colourHex}">${carSVG(v)}</div>
     <div class="grow"><div class="t">${esc(vName(v))} <span class="plate" style="margin-left:6px;font-size:10.5px">${esc(v.plate)}</span></div><div class="s">${esc(s)}</div></div>
@@ -568,9 +594,34 @@ PAGES.dashboard = t => {
     if (r && r.start <= in7) alerts.push({ cls: 'amber', icon: 'pen', t: `Unsigned contract · ${k.number}`, s: `${k.signerName}, pickup ${rel(r.start)}`, go: `#/contract/${k.id}` });
   });
 
+  if (isMobile()) {
+    const shuttle = hasShuttle(t);
+    const today = coming.filter(e => e.d <= iso(addDays(2)));
+    return {
+      title: `${greet}, ${t.owner}`, sub: fmtDate(TODAY_ISO),
+      html: `
+      <div class="quick">
+        <button class="qa" data-action="new-inspection" data-type="out">${ic('key')}<span>Check out</span></button>
+        <button class="qa" data-action="new-inspection" data-type="in">${ic('flag')}<span>Check in</span></button>
+        <button class="qa" data-action="${shuttle ? 'new-trip' : 'new-rental'}">${ic(shuttle ? 'route' : 'calendar')}<span>${shuttle ? 'Log trip' : 'New rental'}</span></button>
+      </div>
+      <div class="glass card mt summary-strip">
+        <div><span>Income this month</span><b data-count="${Math.round(m.income)}" data-money>${money(m.income)}</b></div>
+        <div><span>Cars out</span><b>${active.length}/${rentalCars.length}</b></div>
+      </div>
+      ${alerts.length ? `<details class="glass card mt attn"><summary>${ic('bell')}<span class="grow"><b>${alerts.length} thing${alerts.length > 1 ? 's' : ''} need${alerts.length > 1 ? '' : 's'} attention</b></span>${ic('chev', 'sm')}</summary>
+        <div class="list" style="margin-top:8px">${alerts.map(a => `<div class="row" data-go="${a.go}"><div class="grow"><div class="t">${esc(a.t)}</div><div class="s">${esc(a.s)}</div></div></div>`).join('')}</div></details>` : ''}
+      <h2 class="sec">Next 2 days</h2>
+      <div class="glass card flush"><div class="list">${today.length ? today.map(e => { const v = veh(t, e.r.vehicleId), c = cust(t, e.r.customerId);
+        return `<div class="row" data-action="new-inspection" data-rid="${e.r.id}" data-type="${e.kind === 'Pickup' ? 'out' : 'in'}"><div class="ricon ${e.cls}">${ic(e.icon)}</div><div class="grow"><div class="t">${esc(e.kind)}: ${esc(c.name)}</div><div class="s">${esc(vName(v))} · ${rel(e.d)}</div></div>${ic('chev', 'sm faint')}</div>`; }).join('') : `<div class="empty">Nothing in the next 2 days</div>`}</div></div>
+      <h2 class="sec">Your cars</h2>
+      <div class="glass card flush"><div class="list">${t.vehicles.map(v => vehicleRow(t, v, ic('chev', 'sm faint'))).join('')}</div></div>`,
+    };
+  }
+
   const html = `
   <div class="grid kpis three">
-    ${kpi(`Income · ${MONTHS_LONG[TODAY.getMonth()]}`, money(m.income), `${money(prev.income)} in ${monthLabel(prevKey)}${m.trips ? ` · ${m.trips} shuttle trips` : ''}`, 'wallet', 'var(--accent)')}
+    ${kpi(`Income · ${MONTHS_LONG[TODAY.getMonth()]}`, `<span data-count="${Math.round(m.income)}" data-money>${money(m.income)}</span>`, `${money(prev.income)} in ${monthLabel(prevKey)}${m.trips ? ` · ${m.trips} shuttle trips` : ''}`, 'wallet', 'var(--accent)')}
     ${kpi('Cars on rent', `${active.length}<span class="faint" style="font-size:18px"> / ${rentalCars.length}</span>`, `${rentalCars.length - active.length} rental cars at base or in workshop`, 'car', 'var(--blue)')}
     ${kpi('Open issues', openIssues.length, `${openIssues.filter(i => i.priority === 'high').length} high priority`, 'alert', 'var(--red)')}
   </div>
@@ -600,7 +651,10 @@ PAGES.dashboard = t => {
 };
 
 /* ---------- vehicles ---------- */
-PAGES.vehicles = t => ({
+PAGES.vehicles = t => isMobile() ? ({
+  title: 'Cars', sub: `${t.vehicles.length} in your fleet`,
+  html: `<div class="glass card flush"><div class="list">${t.vehicles.map(v => vehicleRow(t, v, ic('chev', 'sm faint'))).join('')}</div></div>`,
+}) : ({
   title: 'Vehicles', sub: `${t.vehicles.length} vehicles in your fleet`,
   actions: `<button class="btn" data-action="new-vehicle">${ic('plus')}<span>Add vehicle</span></button>`,
   html: `<div class="grid vgrid">${t.vehicles.map(v => {
@@ -624,7 +678,7 @@ PAGES.vehicle = (t, id) => {
   const licN = diffDays(TODAY_ISO, v.licenceExpiry);
   const a = activeRental(t, v.id);
   const shuttle = v.type === 'shuttle';
-  const tabs = [['overview', 'Overview'], ['inspections', 'Photos & inspections'], [shuttle ? 'trips' : 'rentals', shuttle ? 'Trip log' : 'Rental history'], ['issues', 'Issues']];
+  const tabs = [['overview', 'Overview'], ['inspections', 'Photos'], [shuttle ? 'trips' : 'rentals', shuttle ? 'Trips' : 'History'], ['issues', 'Issues']];
   const insps = t.inspections.filter(i => i.vehicleId === v.id).sort((x, y) => (y.date + y.time).localeCompare(x.date + x.time));
   const issues = t.issues.filter(i => i.vehicleId === v.id);
   let body = '';
@@ -705,6 +759,12 @@ function inspectionCard(t, i) {
 /* ---------- rentals ---------- */
 function rentalTable(t, rs, showCar = true) {
   if (!rs.length) return `<div class="empty">${ic('calendar')}No rentals here yet</div>`;
+  if (isMobile()) return `<div class="list">${rs.map(r => {
+    const v = veh(t, r.vehicleId), c = cust(t, r.customerId), k = t.contracts.find(x => x.id === r.contractId);
+    const overdue = r.status === 'active' && r.end < TODAY_ISO;
+    const st = k && k.status !== 'signed' ? chip('Not signed', 'amber') : overdue ? chip('Overdue', 'red') : chip(...R_STATUS[r.status]);
+    return `<div class="row" data-go="#/contract/${r.contractId}">${avatar(c.name)}<div class="grow"><div class="t">${esc(c.name)}</div><div class="s">${showCar ? esc(vName(v)) + ' · ' : ''}${fmtShort(r.start)} – ${fmtShort(r.end)}</div></div><div class="end">${st}<div class="s">${money(r.total)}</div></div></div>`;
+  }).join('')}</div>`;
   return `<div class="table-wrap"><table class="table"><thead><tr>${showCar ? '<th>Vehicle</th>' : ''}<th>Customer</th><th>Dates</th><th>Status</th><th>Contract</th><th class="right">Total</th><th></th></tr></thead><tbody>
   ${rs.map(r => {
     const v = veh(t, r.vehicleId), c = cust(t, r.customerId), k = t.contracts.find(x => x.id === r.contractId);
@@ -732,7 +792,7 @@ PAGES.rentals = t => {
   groups.all = [...groups.active, ...groups.upcoming, ...groups.completed];
   const labels = { active: 'On rent', upcoming: 'Booked', completed: 'Completed' };
   return {
-    title: 'Rentals & contracts', sub: `${groups.active.length} on rent · ${groups.upcoming.length} booked`,
+    title: 'Rentals', sub: `${groups.active.length} on rent · ${groups.upcoming.length} booked`,
     actions: `<button class="btn" data-action="new-rental">${ic('plus')}<span>New rental</span></button>`,
     html: `<div class="glass card"><div class="toolbar"><div class="tabs">${Object.keys(labels).map(k => `<button class="${ui.rTab === k ? 'on' : ''}" data-action="rtab" data-tab="${k}">${labels[k]} <em>${groups[k].length}</em></button>`).join('')}</div></div>
       ${rentalTable(t, groups[ui.rTab].slice(0, 60))}</div>`,
@@ -755,6 +815,10 @@ function customerRows(t) {
   });
   list = list.sort((a, b) => a.name.localeCompare(b.name));
   if (!list.length) return `<div class="empty">${ic('search')}No customers match your search</div>`;
+  if (isMobile()) return `<div class="list">${list.map(c => {
+    const s = customerStats(t, c);
+    return `<div class="row" data-go="#/customer/${c.id}">${avatar(c.name)}<div class="grow"><div class="t">${esc(c.name)}</div><div class="s">${esc(c.phone)} · ${s.count} rental${s.count === 1 ? '' : 's'}</div></div>${c.flagged ? chip('Flagged', 'red') : s.renting ? chip('Renting', 'blue') : ''}${ic('chev', 'sm faint')}</div>`;
+  }).join('')}</div>`;
   return `<div class="table-wrap"><table class="table"><thead><tr><th>Customer</th><th>Phone</th><th>ID number</th><th>Rentals</th><th>Total spent</th><th>Last rental</th><th>Status</th></tr></thead><tbody>
     ${list.map(c => {
       const s = customerStats(t, c);
@@ -764,7 +828,7 @@ function customerRows(t) {
     }).join('')}</tbody></table></div>`;
 }
 PAGES.customers = t => ({
-  title: 'Customers', sub: `${t.customers.length} customers · full rental history`,
+  title: 'Customers', sub: `${t.customers.length} customers`,
   actions: `<button class="btn" data-action="new-customer">${ic('plus')}<span>Add customer</span></button>`,
   html: `<div class="glass card"><div class="toolbar">
       <div class="search">${ic('search')}<input id="cust-q" class="input" placeholder="Search by name, phone, ID number or plate…" value="${esc(ui.custQ)}" autocomplete="off"></div>
@@ -813,13 +877,14 @@ PAGES.contracts = t => {
     title: 'Contracts', sub: `${awaiting} awaiting signature · ${t.contracts.length} total`,
     actions: `<button class="btn" data-action="new-rental">${ic('plus')}<span>New contract</span></button>`,
     html: `<div class="glass card"><div class="toolbar"><div class="tabs">${[['all', 'All'], ['awaiting', 'Awaiting signature'], ['signed', 'Signed']].map(([k, l]) => `<button class="${f === k ? 'on' : ''}" data-action="k-filter" data-f="${k}">${l}</button>`).join('')}</div></div>
+    ${isMobile() ? `<div class="list">${list.slice(0, 60).map(k => { const r = t.rentals.find(x => x.id === k.rentalId), v = veh(t, r.vehicleId); return `<div class="row" data-go="#/contract/${k.id}">${avatar(k.signerName)}<div class="grow"><div class="t">${esc(k.signerName)}</div><div class="s">${esc(vName(v))} · ${fmtShort(r.start)}</div></div>${chip(k.status === 'signed' ? 'Signed' : 'Not signed', K_STATUS[k.status][1])}</div>`; }).join('')}</div></div>` : `
     <div class="table-wrap"><table class="table"><thead><tr><th>Contract</th><th>Customer</th><th>Vehicle</th><th>Period</th><th>Status</th><th>Signed</th></tr></thead><tbody>
     ${list.slice(0, 80).map(k => {
       const r = t.rentals.find(x => x.id === k.rentalId), v = veh(t, r.vehicleId);
       return `<tr data-go="#/contract/${k.id}"><td><div class="cell-flex"><div class="ricon violet">${ic('file')}</div><div><b class="mono">${esc(k.number)}</b><div class="s">Created ${fmtShort(k.createdAt)}</div></div></div></td>
       <td>${esc(k.signerName)}</td><td><b>${esc(vName(v))}</b><div class="s faint small">${esc(v.plate)}</div></td><td class="nowrap">${fmtShort(r.start)} → ${fmtShort(r.end)}</td><td>${chip(...K_STATUS[k.status])}</td><td class="nowrap muted">${k.signedAt ? fmtTs(k.signedAt) : '—'}</td></tr>`;
     }).join('') || `<tr><td colspan="6"><div class="empty">${ic('file')}No contracts</div></td></tr>`}
-    </tbody></table></div></div>`,
+    </tbody></table></div></div>`}`,
   };
 };
 
@@ -891,9 +956,12 @@ PAGES.issues = t => {
   const cols = [['open', 'Open', 'var(--amber)'], ['in_progress', 'In progress', 'var(--blue)'], ['resolved', 'Resolved', 'var(--green)']];
   const pr = { high: 0, medium: 1, low: 2 };
   return {
-    title: 'Issues & repairs', sub: `${t.issues.filter(i => i.status !== 'resolved').length} open · replaces the "problems" messages in WhatsApp`,
+    title: 'Issues', sub: `${t.issues.filter(i => i.status !== 'resolved').length} open`,
     actions: `<button class="btn" data-action="new-issue">${ic('plus')}<span>Log issue</span></button>`,
-    html: `<div class="grid board">${cols.map(([k, l, c]) => {
+    html: isMobile() ? `<div class="tabs full-tabs">${cols.map(([k, l]) => `<button class="${ui.iTab === k ? 'on' : ''}" data-action="itab" data-tab="${k}">${l} <em>${t.issues.filter(i => i.status === k).length}</em></button>`).join('')}</div>
+      <div class="mt">${t.issues.filter(i => i.status === ui.iTab).sort((a, b) => pr[a.priority] - pr[b.priority]).map(i => { const v = veh(t, i.vehicleId);
+        const next = ui.iTab === 'open' ? `<button class="btn sm" data-action="issue-move" data-id="${i.id}" data-to="in_progress">Start</button>` : ui.iTab === 'in_progress' ? `<button class="btn sm" data-action="issue-move" data-id="${i.id}" data-to="resolved">Resolve</button>` : '';
+        return `<div class="issue"><div class="flex" style="justify-content:space-between"><b>${esc(i.title)}</b>${chip(i.priority[0].toUpperCase() + i.priority.slice(1), P_CLS[i.priority])}</div><div class="issue-f" style="margin-top:6px"><span class="muted small">${esc(vName(v))} · ${fmtShort(i.createdAt)}</span>${next}</div></div>`; }).join('') || `<div class="empty">Nothing here</div>`}</div>` : `<div class="grid board">${cols.map(([k, l, c]) => {
       const items = t.issues.filter(i => i.status === k).sort((a, b) => pr[a.priority] - pr[b.priority] || b.createdAt.localeCompare(a.createdAt));
       return `<div class="col glass"><div class="col-h"><b><span class="dot" style="--d:${c}"></span>${l}</b><span class="muted small">${items.length}</span></div>
       ${items.map(i => {
@@ -912,6 +980,7 @@ PAGES.issues = t => {
 /* ---------- trips ---------- */
 function tripTable(ts) {
   if (!ts.length) return `<div class="empty">${ic('route')}No trips yet</div>`;
+  if (isMobile()) return `<div class="list">${ts.map(x => `<div class="row"><div class="grow"><div class="t">${esc(x.from)} → ${esc(x.to)}</div><div class="s">${fmtShort(x.date)}, ${x.time} · ${esc(x.client)}</div></div><div class="end"><b>${money(x.amount)}</b>${x.paid ? '' : `<div class="s neg">Unpaid</div>`}</div></div>`).join('')}</div>`;
   return `<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Route</th><th>Client</th><th>Pax</th><th>Distance</th><th class="right">Amount</th></tr></thead><tbody>
     ${ts.map(x => `<tr><td class="nowrap">${fmtShort(x.date)} <span class="faint">${x.time}</span></td><td><b>${esc(x.from)}</b> <span class="faint">→</span> ${esc(x.to)}</td><td class="muted">${esc(x.client)}</td><td>${x.pax}</td><td class="nowrap">${fmtKm(x.km)}</td>
     <td class="right nowrap"><b>${money(x.amount)}</b> ${x.paid ? '' : chip('Unpaid', 'amber')}</td></tr>`).join('')}</tbody></table></div>`;
@@ -969,6 +1038,8 @@ PAGES.reports = t => {
   let breakdown = '';
   if (!single) {
     const rows = t.vehicles.map(v => ({ v, m: metrics(t, v.id, ui.rMonth) }));
+    if (isMobile()) breakdown = `<div class="glass card mt"><div class="card-h"><h3>Per car</h3></div><div class="list">${rows.map(({ v, m: x }) => `<div class="row" data-action="r-pick" data-vid="${v.id}"><div class="grow"><div class="t">${esc(vName(v))}</div><div class="s">In ${money(x.income)} · Out ${money(x.expenses)}</div></div><div class="end"><b class="${x.profit < 0 ? 'neg' : 'pos'}">${money(x.profit)}</b><div class="s">profit</div></div></div>`).join('')}</div></div>`;
+    else
     breakdown = `<div class="glass card mt"><div class="card-h"><h3>${ic('car')}Per vehicle · ${monthLabel(ui.rMonth, true)}</h3></div>
       <div class="table-wrap"><table class="table"><thead><tr><th>Vehicle</th><th class="right">Income</th><th class="right">Expenses</th><th class="right">Profit</th><th class="right">Distance</th><th>Utilisation</th></tr></thead><tbody>
       ${rows.map(({ v, m: x }) => `<tr data-action="r-pick" data-vid="${v.id}" style="cursor:pointer"><td><div class="cell-flex"><div class="thumb-car" style="--c:${v.colourHex};width:64px;height:38px">${carSVG(v)}</div><div><b>${esc(vName(v))}</b><div class="s">${esc(v.plate)}</div></div></div></td>
@@ -1120,7 +1191,13 @@ function openModal({ title, sub, body, submit = 'Save', wide = false, onSubmit, 
   $('.modal-backdrop').addEventListener('mousedown', e => { if (e.target === e.currentTarget) closeModal(); });
   if (onOpen) onOpen(form);
 }
-function closeModal() { $('#modal-root').innerHTML = ''; }
+function closeModal() {
+  const bd = $('#modal-root .modal-backdrop');
+  if (!bd) return;
+  if (reduceMotion()) { $('#modal-root').innerHTML = ''; return; }
+  bd.classList.add('closing');
+  setTimeout(() => { if (bd.isConnected) bd.remove(); }, 200);
+}
 
 const field = (label, inner, full) => `<div class="field ${full ? 'full' : ''}"><label>${label}</label>${inner}</div>`;
 const vehicleOptions = (t, sel, filter) => t.vehicles.filter(filter || (() => true)).map(v => `<option value="${v.id}" ${v.id === sel ? 'selected' : ''}>${esc(vName(v))} · ${esc(v.plate)}</option>`).join('');
@@ -1435,10 +1512,11 @@ const ACTIONS = {
   'new-trip': () => tripModal(),
   'new-expense': el => expenseModal({ vid: el.dataset.vid }),
   'new-vehicle': () => vehicleModal(),
-  'vtab': el => { ui.vTab = el.dataset.tab; render(); },
-  'rtab': el => { ui.rTab = el.dataset.tab; render(); },
-  'cust-filter': el => { ui.custF = el.dataset.f; render(); },
-  'k-filter': el => { ui.kF = el.dataset.f; render(); },
+  'itab': el => { ui.soft = true; ui.iTab = el.dataset.tab; render(); },
+  'vtab': el => { ui.soft = true; ui.vTab = el.dataset.tab; render(); },
+  'rtab': el => { ui.soft = true; ui.rTab = el.dataset.tab; render(); },
+  'cust-filter': el => { ui.soft = true; ui.custF = el.dataset.f; render(); },
+  'k-filter': el => { ui.soft = true; ui.kF = el.dataset.f; render(); },
   'r-pick': el => { ui.rVeh = el.dataset.vid; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   'goto-report': el => { ui.rVeh = el.dataset.vid; location.hash = '#/reports'; },
   'toggle-flag': el => {
@@ -1494,8 +1572,8 @@ const ACTIONS = {
   'sig-clear': () => window.__sigPad && window.__sigPad.clear(),
 };
 const CHANGES = {
-  'r-veh': el => { ui.rVeh = el.value; render(); },
-  'r-month': el => { ui.rMonth = el.value; render(); },
+  'r-veh': el => { ui.soft = true; ui.rVeh = el.value; render(); },
+  'r-month': el => { ui.soft = true; ui.rMonth = el.value; render(); },
 };
 
 document.addEventListener('click', e => {
@@ -1513,6 +1591,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => { const el = e.target.closest('[data-change]'); if (el && CHANGES[el.dataset.change]) CHANGES[el.dataset.change](el, e); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); ACTIONS['close-sidebar'](); } });
+(MQ.addEventListener ? MQ.addEventListener('change', () => render()) : MQ.addListener(() => render()));
 window.addEventListener('hashchange', () => { closeModal(); render(); window.scrollTo(0, 0); });
 
 /* ---------- toast ---------- */
