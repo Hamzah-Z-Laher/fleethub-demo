@@ -7,7 +7,7 @@
 
 const APP_NAME = 'FleetHub';
 const STORE_KEY = 'fleethub-demo-v1';
-const DATA_VERSION = 2; // bump when the dummy data changes shape
+const DATA_VERSION = 3; // bump when the dummy data changes shape
 const SERVICE_INTERVAL = 15000;
 
 /* ---------- helpers ---------- */
@@ -49,6 +49,7 @@ const lastMonths = n => Array.from({ length: n }, (_, i) => iso(new Date(TODAY.g
 const maxS = (a, b) => (a > b ? a : b);
 const minS = (a, b) => (a < b ? a : b);
 const overlapDays = (aS, aE, bS, bE) => Math.max(0, diffDays(maxS(aS, bS), minS(aE, bE)));
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const initials = name => String(name).split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 const maskId = id => id ? `${id.slice(0, 6)} •••• ${id.slice(-3)}` : '—';
@@ -201,8 +202,8 @@ const SEED = {
       ['Zanele Mahlangu', '062 877 4301', '12 Bree St, Johannesburg CBD'],
     ],
     issues: [
-      ['Dent on driver door', 'Customer says it happened in a parking lot. Getting a panel beater quote.', 'high', 'open', 3800],
-      ['Scratch on rear bumper', 'Not on the handover photos. Customer agreed to pay from deposit.', 'medium', 'open', 1200],
+      ['Dent on driver door', 'Client says it happened in a parking lot. Getting a panel beater quote.', 'high', 'open', 3800],
+      ['Scratch on rear bumper', 'Not on the handover photos. Client agreed to pay from deposit.', 'medium', 'open', 1200],
       ['Windscreen chip, passenger side', 'Small stone chip. Repair before it spreads.', 'low', 'open', 450],
       ['Cigarette smell inside', 'Smoking is not allowed. R500 cleaning fee taken from deposit.', 'medium', 'resolved', 500],
       ['Returned with quarter tank', 'Contract says full tank. Fuel charged from deposit.', 'low', 'resolved', 650],
@@ -223,7 +224,7 @@ const SEED = {
     ],
     issues: [
       ['Kerbed front-left rim', 'Scuffed rim, not on the handover photos. Quote requested.', 'medium', 'open', 900],
-      ['Sand all over the interior', 'Beach trip. Valet booked and charged to customer.', 'low', 'resolved', 350],
+      ['Sand all over the interior', 'Beach trip. Valet booked and charged to client.', 'low', 'resolved', 350],
     ],
   },
 };
@@ -233,8 +234,8 @@ const ROUTES = [
   ['King Shaka Airport', 'Durban CBD', 36, 600], ['Umhlanga Rocks', 'King Shaka Airport', 22, 450],
 ];
 const SHUTTLE_CLIENTS = ['Walk-in', 'Coastal Breeze Guesthouse', 'Ndlovu Logistics (account)', 'Private booking', 'Sea Point Lodge', 'Online airport transfer'];
-const OUT_NOTES = ['No new damage. Spare wheel & jack present.', 'Clean inside and out, full tank.', 'Existing scuff on rear bumper noted (see photo).', 'All good. Customer walked around the car with us.', 'Tyres checked. Existing small chip on windscreen.'];
-const IN_NOTES = ['Returned in good condition.', 'Returned slightly dirty, valet booked.', 'No new damage. Fuel topped up by customer.', 'Returned on time, all good.', 'Small stone chip on bonnet, within fair wear.'];
+const OUT_NOTES = ['No new damage. Spare wheel & jack present.', 'Clean inside and out, full tank.', 'Existing scuff on rear bumper noted (see photo).', 'All good. Client walked around the car with us.', 'Tyres checked. Existing small chip on windscreen.'];
+const IN_NOTES = ['Returned in good condition.', 'Returned slightly dirty, valet booked.', 'No new damage. Fuel topped up by client.', 'Returned on time, all good.', 'Small stone chip on bonnet, within fair wear.'];
 
 function buildTenant(cfg) {
   const r = rng(cfg.seed);
@@ -320,7 +321,7 @@ function buildTenant(cfg) {
           const rt = pick(ROUTES);
           const pax = between(1, 12);
           const tkm = rt[2] + between(-2, 5);
-          t.trips.push({ id: id('t'), vehicleId: v.id, date: iso(date), time: `${pad(h)}:${pick(['00', '15', '30', '45'])}`, from: rt[0], to: rt[1], km: tkm, amount: rt[3] + (pax > 6 ? 200 : 0), pax, client: pick(SHUTTLE_CLIENTS), paid: r() > 0.08 });
+          t.trips.push({ id: id('t'), vehicleId: v.id, date: iso(date), time: `${pad(h)}:${pick(['00', '15', '30', '45'])}`, from: rt[0], to: rt[1], km: tkm, amount: rt[3] + (pax > 6 ? 200 : 0), pax, client: pick(SHUTTLE_CLIENTS), paid: r() > 0.08, method: ['Cash', 'EFT', 'Cash', 'Card'][(h + pax) % 4] });
           odo += tkm * 2;
         }
       }
@@ -359,6 +360,20 @@ function buildTenant(cfg) {
     t.issues.push({ id: id('x'), vehicleId: r.vehicleId, rentalId: r.id, customerId: r.customerId, inspectionId: ins ? ins.id : null, title, description: desc, priority, status, createdAt: r.end, cost, resolvedAt: status === 'resolved' ? iso(addDays(2, parse(r.end))) : null });
   });
   t.vehicles.forEach(v => { delete v._demo; });
+
+  // payments use their own random numbers, so the rest of the dummy data stays the same
+  const pr = rng(cfg.seed + 31), how = () => ['EFT', 'EFT', 'Cash', 'Card'][Math.floor(pr() * 4)];
+  const owing = returns.slice(1, 5).filter((x, i) => i % 3 === 0); // two recent rentals still owe money
+  t.rentals.forEach(x => {
+    x.payments = [];
+    if (x.status === 'upcoming') return;
+    const method = how(), k = t.contracts.find(y => y.id === x.contractId), ref = method === 'EFT' ? k.number : '', late = owing.indexOf(x);
+    const amount = late === 0 ? 0 : late > 0 ? Math.round(x.total / 200) * 100 : x.total;
+    if (amount) x.payments.push({ what: 'rental', amount, method, date: x.start, ref });
+    x.payments.push({ what: 'deposit', amount: x.deposit, method, date: x.start, ref });
+    const back = iso(addDays(1 + Math.floor(pr() * 4), parse(x.end)));
+    if (x.status === 'completed' && back <= TODAY_ISO && late < 0) x.payments.push({ what: 'refund', amount: x.deposit, method: method === 'Cash' ? 'Cash' : 'EFT', date: back, ref: '' });
+  });
   return t;
 }
 
@@ -381,7 +396,7 @@ if (!state || state.version !== DATA_VERSION || (!state.dirty && state.seededOn 
 
 try { document.documentElement.dataset.theme = localStorage.getItem('fleethub-theme') || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
 
-const ui = { calDay: TODAY_ISO, custQ: '', rVeh: 'all', rMonth: CUR_MONTH };
+const ui = { custQ: '', rVeh: 'all', rMonth: CUR_MONTH };
 
 /* ---------- data accessors ---------- */
 const T = () => state.tenants[state.session.tenant];
@@ -472,12 +487,12 @@ function metrics(t, vid, key) {
    SHELL & ROUTER
    ========================================================================== */
 const NAV = {
-  rental: [['home', 'Home', 'home'], ['cars', 'Cars', 'car'], ['bookings', 'Bookings', 'calendar'], ['customers', 'Customers', 'users'], ['reports', 'Reports', 'chart']],
+  rental: [['home', 'Home', 'home'], ['bookings', 'Bookings', 'calendar'], ['history', 'History', 'clock'], ['cars', 'Cars', 'car'], ['customers', 'Clients', 'users'], ['reports', 'Reports', 'chart']],
   shuttle: [['home', 'Home', 'home'], ['trips', 'Trips', 'route'], ['cars', 'Shuttle', 'bus'], ['reports', 'Reports', 'chart']],
 };
 const NAV_PARENT = { car: 'cars', map: 'cars', problems: 'cars', booking: 'bookings', customer: 'customers' };
 const DEEP = ['car', 'booking', 'customer'];
-const RENTAL_ONLY = ['bookings', 'booking', 'customers', 'customer'];
+const RENTAL_ONLY = ['history', 'bookings', 'booking', 'customers', 'customer'];
 const MODES = [['rental', 'Rentals', 'key'], ['shuttle', 'Shuttle', 'bus']];
 
 // #/page/id/tab
@@ -526,7 +541,7 @@ function render() {
   const { page, id, tab } = route(), root = document.documentElement;
   document.body.classList.remove('print-paper');
   if (page === 'sign') { delete root.dataset.mode; return renderSign(id); }
-  if (!state.session || !state.tenants[state.session.tenant]) { delete root.dataset.mode; last.key = null; return renderLogin(); }
+  if (!state.session || !state.tenants[state.session.tenant]) { delete root.dataset.mode; last = { key: null, nav: 0, deep: false }; return renderLogin(); }
   const t = T();
   if (!NAV[mode()] || (mode() === 'shuttle' ? !hasShuttle(t) : !hasRentals(t))) state.session.mode = hasRentals(t) ? 'rental' : 'shuttle';
 
@@ -536,9 +551,15 @@ function render() {
   if (mode() === 'shuttle' ? RENTAL_ONLY.includes(p) : p === 'trips') p = 'home';
   root.dataset.mode = mode();
 
+  // keep a history search while opening its results, start fresh from anywhere else
+  if (p === 'history' && !ui.keepSearch && !['history', 'booking'].includes(last.page)) ui.h = { ...NO_FILTER };
+  ui.keepSearch = false;
+  // Back from a rental returns to the page it was opened from
+  if (p === 'booking' && last.page !== 'booking') ui.back = ['history', 'customer', 'car'].includes(last.page) ? last.hash : '';
+
   const out = PAGES[p](t, id, tab);
   // tabs inside a page keep the scroll position; a different page starts at the top
-  const key = `${mode()}/${p}/${DEEP.includes(p) ? id : ''}`, navKey = NAV_PARENT[p] || p;
+  const key = `${mode()}/${p}/${DEEP.includes(p) ? id : ''}`, past = p === 'booking' && (bookingOf(t, id) || {}).status === 'completed', navKey = past ? 'history' : NAV_PARENT[p] || p;
   const nav = NAV[mode()].findIndex(n => n[0] === navKey), deep = DEEP.includes(p);
   const moved = key !== last.key, first = last.key === null;
   const dir = first ? 0 : nav !== last.nav ? Math.sign(nav - last.nav) : deep === last.deep ? 0 : deep ? 1 : -1;
@@ -550,7 +571,7 @@ function render() {
     $$('[data-count]', el).forEach(countUp);
   }
   if (moved) window.scrollTo(0, 0);
-  last = { key, nav, deep };
+  last = { key, nav, deep, page: p, hash: location.hash };
   if (out.after) out.after();
 }
 
@@ -596,6 +617,8 @@ const speeding = (t, v) => tracker(t, v).events.find(e => e.icon === 'gauge');
 
 function alertsFor(t) {
   const out = [], n = openProblems(t).length;
+  const owe = mode() === 'rental' ? payingClients(t) : [];
+  if (owe.length) out.push({ cls: 'red', icon: 'wallet', t: `${money(sum(owe, rentalOwed))} still owed`, s: owe.map(r => cust(t, r.customerId).name).join(', '), go: '#/history', act: 'owed' });
   if (n) out.push({ cls: 'red', icon: 'alert', t: `${n} car problem${n > 1 ? 's' : ''} to fix`, s: 'Reported when cars came back', go: '#/problems' });
   fleet(t).forEach(v => {
     const dl = diffDays(TODAY_ISO, v.licenceExpiry), ns = v.lastServiceOdo + SERVICE_INTERVAL - v.odometer;
@@ -606,7 +629,7 @@ function alertsFor(t) {
   if (fast.length) out.push({ cls: 'amber', icon: 'gauge', t: fast.length === 1 ? speeding(t, fast[0]).t : `${fast.length} cars were speeding`, s: fast.map(v => v.model).join(', '), go: fast.length === 1 ? `#/car/${fast[0].id}/tracker` : '#/map' });
   return out;
 }
-const alertList = t => `<div class="card"><h2>Needs attention</h2><div class="list">${alertsFor(t).map(x => `<a class="row" href="${x.go}"><span class="ricon ${x.cls}">${ic(x.icon)}</span><span class="grow"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span>${ic('chev', 'go')}</a>`).join('') || empty('check', 'All clear')}</div></div>`;
+const alertList = t => `<div class="card"><h2>Needs attention</h2><div class="list">${alertsFor(t).map(x => `<a class="row" href="${x.go}" ${x.act ? `data-action="${x.act}"` : ''}><span class="ricon ${x.cls}">${ic(x.icon)}</span><span class="grow"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span>${ic('chev', 'go')}</a>`).join('') || empty('check', 'All clear')}</div></div>`;
 const greeting = t => { const h = new Date().getHours(); return `${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, ${t.owner}`; };
 
 PAGES.home = t => mode() === 'shuttle' ? shuttleHome(t) : rentalHome(t);
@@ -630,7 +653,7 @@ function rentalHome(t) {
       <a class="stat" href="#/cars"><span>Cars out</span><b>${out.length} of ${fleet(t).length}</b></a>
     </div>
     <div class="cols">
-      <div class="card"><div class="card-h"><h2>Coming up</h2><a class="btn sm" href="#/bookings">${ic('calendar')}Calendar</a></div><div class="list">${todo.map(e => { const v = veh(t, e.r.vehicleId), k = contractOf(t, e.r);
+      <div class="card"><div class="card-h"><h2>Coming up</h2><a class="btn sm" href="#/history">${ic('clock')}Rental history</a></div><div class="list">${todo.map(e => { const v = veh(t, e.r.vehicleId), k = contractOf(t, e.r);
         return `<a class="row" href="#/booking/${e.r.id}">${thumb(v)}<span class="grow"><b>${esc(cust(t, e.r.customerId).name)}</b><small>${e.t} ${e.d < TODAY_ISO ? 'was due ' : ''}${rel(e.d)} · ${esc(v.model)}</small></span>${k.status !== 'signed' ? chip('Not signed', 'amber') : ic('chev', 'go')}</a>`; }).join('') || empty('calendar', 'Nothing in the next few days')}</div></div>
       ${alertList(t)}
     </div>`,
@@ -651,7 +674,7 @@ function shuttleHome(t) {
       <a class="stat" href="#/trips/unpaid"><span>Still to be paid</span><b>${money(sum(unpaid, x => x.amount))}</b></a>
     </div>
     <div class="cols">
-      <div class="card"><div class="card-h"><h2>Trips today</h2><a class="btn sm" href="#/trips">${ic('calendar')}Calendar</a></div>${tripList(today, 'No trips yet today')}</div>
+      <div class="card"><h2>Trips today</h2>${tripList(today, 'No trips yet today')}</div>
       ${alertList(t)}
     </div>`,
   };
@@ -715,7 +738,7 @@ PAGES.car = (t, id, tab) => {
   const v = veh(t, id);
   if (!v) return notFound('Car not found');
   const shuttle = v.type === 'shuttle', st = vStatus(t, v), a = activeRental(t, v.id);
-  const tabs = [['info', 'Info'], ['tracker', 'Tracker'], ['photos', 'Photos'], ['history', shuttle ? 'Trips' : 'Bookings']];
+  const tabs = [['info', 'Info'], ['tracker', 'Tracker'], ['photos', 'Photos'], ['history', shuttle ? 'Trips' : 'History']];
   const on = tabs.some(x => x[0] === tab) ? tab : 'info';
   const ns = v.lastServiceOdo + SERVICE_INTERVAL - v.odometer, dl = diffDays(TODAY_ISO, v.licenceExpiry);
   let body;
@@ -732,7 +755,7 @@ PAGES.car = (t, id, tab) => {
     const list = t.inspections.filter(i => i.vehicleId === v.id).sort((x, y) => (y.date + y.time).localeCompare(x.date + x.time)).slice(0, 12);
     body = `<div class="card">${list.map(i => moveCard(t, i)).join('') || empty('camera', 'Photos show up here after the first handover')}</div>`;
   } else {
-    body = `<div class="card">${shuttle ? tripList(shuttleTrips(t).filter(x => x.vehicleId === v.id).slice(0, 30), 'No trips yet') : bookingList(t, t.rentals.filter(r => r.vehicleId === v.id).sort((x, y) => y.start.localeCompare(x.start)), 'No bookings yet')}</div>`;
+    body = `<div class="card">${shuttle ? tripList(shuttleTrips(t).filter(x => x.vehicleId === v.id).slice(0, 30), 'No trips yet') : `<div class="card-h"><h2>Who had this car</h2><button class="btn sm" data-action="h-car" data-vid="${v.id}">${ic('search')}Search by date</button></div>${bookingList(t, t.rentals.filter(r => r.vehicleId === v.id).sort((x, y) => y.start.localeCompare(x.start)), 'No rentals yet')}`}</div>`;
   }
   return {
     title: vName(v), back: '#/cars',
@@ -743,96 +766,184 @@ PAGES.car = (t, id, tab) => {
   };
 };
 
-/* ---------- calendar ----------
-   Each day only shows what happens on that day. Rentals: how many cars go out and
-   how many come back. Shuttle: the number of trips. Tap a day to see the details. */
-const outUntil = r => r.status === 'active' ? maxS(r.end, TODAY_ISO) : r.end; // a late car is still out today
-const longDay = s => { const d = parse(s); return `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()]} ${d.getDate()} ${MONTHS_LONG[d.getMonth()]}`; };
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+/* ---------- payments ----------
+   r.payments holds { what: 'rental' | 'deposit' | 'refund', amount, method, date, ref } */
+const PAY_WHAT = { rental: 'Rental', deposit: 'Deposit', refund: 'Deposit given back' };
+const paidFor = (r, what) => sum(r.payments.filter(p => p.what === what), p => p.amount);
+const rentalOwed = r => Math.max(0, r.total - paidFor(r, 'rental'));
+const depositOwed = r => r.status === 'completed' ? 0 : Math.max(0, r.deposit - paidFor(r, 'deposit'));
+const depositHeld = r => paidFor(r, 'refund') ? 0 : paidFor(r, 'deposit');
+const payMethods = r => [...new Set(r.payments.filter(p => p.what === 'rental').map(p => p.method))];
+// Money goes to the rental first, then to the deposit
+function addPayment(r, amount, method, date = TODAY_ISO, ref = '') {
+  const rental = Math.min(amount, rentalOwed(r)), rest = amount - rental;
+  if (rental) r.payments.push({ what: 'rental', amount: rental, method, date, ref });
+  if (rest) r.payments.push({ what: r.status === 'completed' ? 'rental' : 'deposit', amount: rest, method, date, ref });
+}
+function payChip(r) {
+  const owed = rentalOwed(r);
+  return owed ? chip(`Owes ${money(owed)}`, 'red') : chip(`Paid · ${payMethods(r).join(' + ')}`, 'green');
+}
+const payingClients = t => t.rentals.filter(r => r.status !== 'upcoming' && rentalOwed(r) > 0);
 
-function dayCell(t, d, key) {
-  let inner = '', label;
-  if (mode() === 'shuttle') {
-    const ts = t.trips.filter(x => x.date === d), due = ts.some(x => !x.paid);
-    label = plural(ts.length, 'trip') + (due ? ', not all paid' : '');
-    if (ts.length) inner = `<span class="trips ${due ? 'due' : ''}">${ts.length}<i> trip${ts.length === 1 ? '' : 's'}</i></span>`;
-  } else {
-    const out = t.rentals.filter(r => r.start === d).length, back = t.rentals.filter(r => outUntil(r) === d).length;
-    label = `${out} going out, ${back} coming back`;
-    inner = `<span class="evs">${out ? `<span class="ev out">${ic('key')}<i>${out} out</i></span>` : ''}${back ? `<span class="ev in">${ic('flag')}<i>${back} back</i></span>` : ''}</span>`;
+function paymentCard(t, r) {
+  const owed = rentalOwed(r) + depositOwed(r), held = r.status === 'completed' ? depositHeld(r) : 0, back = paidFor(r, 'refund'), kept = back ? paidFor(r, 'deposit') - back : 0;
+  return `<div class="card"><div class="card-h"><h2>Payment</h2>${r.status === 'upcoming' && owed ? chip('Not paid yet', 'amber') : payChip(r)}</div>
+    <dl class="kv"><dt>${plural(diffDays(r.start, r.end), 'day')} at ${money(r.rate)}</dt><dd>${money(r.total)}</dd><dt>Deposit (refundable)</dt><dd>${money(r.deposit)}</dd></dl>
+    ${r.payments.length ? `<h3>Received and given back</h3><div class="list">${r.payments.map(p => `<div class="row"><span class="ricon ${p.what === 'refund' ? '' : 'green'}">${ic(p.what === 'refund' ? 'swap' : 'wallet')}</span><span class="grow"><b>${PAY_WHAT[p.what]}</b><small>${esc(p.method)} · ${fmtDate(p.date)}${p.ref ? ` · ref ${esc(p.ref)}` : ''}</small></span><b>${p.what === 'refund' ? '−' : ''}${money(p.amount)}</b></div>`).join('')}</div>` : ''}
+    ${kept > 0 ? `<p class="note">${money(kept)} of the deposit was kept.</p>` : ''}
+    ${owed ? `<p class="owed">${r.status === 'upcoming' ? 'To pay at pickup' : 'Still owed'}: <b>${money(owed)}</b></p><button class="btn big" data-action="pay" data-rid="${r.id}">${ic('plus')}Add payment</button>` : ''}
+    ${held ? `<p class="owed">You still hold the deposit: <b>${money(held)}</b></p><button class="btn big" data-action="refund" data-rid="${r.id}">${ic('swap')}Give deposit back</button>` : ''}</div>`;
+}
+
+/* ---------- client documents ---------- */
+const DOCS = { id: 'ID copy', licence: "Driver's licence" };
+// Uploaded documents are stored as pictures. Dummy clients get a plain sample card.
+function docPic(c, kind) {
+  if (typeof c.docs[kind] === 'string') return c.docs[kind];
+  const no = kind === 'id' ? c.idNumber : c.licence;
+  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" font-family="Arial, sans-serif"><rect width="400" height="250" fill="#eef1f3"/><rect width="400" height="46" fill="#cfd8dd"/><text x="20" y="31" font-size="19" font-weight="700" fill="#2b363c">${esc(DOCS[kind])}</text><text x="380" y="30" font-size="14" text-anchor="end" fill="#55636b">DEMO SAMPLE</text><rect x="20" y="66" width="104" height="132" rx="8" fill="#dbe2e6"/><circle cx="72" cy="116" r="24" fill="#a9b6bd"/><path d="M32 198c0-30 18-46 40-46s40 16 40 46z" fill="#a9b6bd"/><g fill="#55636b" font-size="14"><text x="146" y="84">Name</text><text x="146" y="144">Number</text></g><g fill="#11191c" font-size="19" font-weight="700"><text x="146" y="108">${esc(c.name)}</text><text x="146" y="168">${esc(no || '—')}</text></g><text x="20" y="230" font-size="13" fill="#7c8a92">Made-up details for the demo</text></svg>`);
+}
+const docTile = (c, kind) => c.docs[kind]
+  ? `<button class="doc" data-action="doc" data-cid="${c.id}" data-kind="${kind}"><img src="${docPic(c, kind)}" alt="${esc(DOCS[kind])} of ${esc(c.name)}"><span>${esc(DOCS[kind])}</span></button>`
+  : `<label class="doc add"><input type="file" accept="image/*" data-doc="${kind}" data-cid="${c.id}"><span class="doc-add">${ic('camera')}Add photo</span><span>${esc(DOCS[kind])}</span></label>`;
+const clientFacts = c => `<dl class="kv"><dt>Phone</dt><dd><a href="tel:${esc(c.phone.replace(/\s/g, ''))}">${esc(c.phone)}</a></dd><dt>ID number</dt><dd>${esc(c.idNumber) || '—'}</dd><dt>Licence number</dt><dd>${esc(c.licence) || '—'}</dd><dt>Address</dt><dd>${esc(c.address) || '—'}</dd></dl>`;
+
+/* ---------- Cartrack trips for one rental (dummy) ----------
+   Built from the rental, so it is the same every time, and the trips add up to
+   the km on the clock between handover and return. */
+function rentalTrips(t, r) {
+  if (r.odoOut == null) return [];
+  const v = veh(t, r.vehicleId), done = r.status === 'completed';
+  const km = done ? r.odoIn - r.odoOut : Math.max(0, tracker(t, v).odometer - r.odoOut);
+  const first = minS(hadFrom(r), TODAY_ISO), end = done ? minS(hadUntil(r), TODAY_ISO) : TODAY_ISO, days = Math.max(0, diffDays(first, end)) + 1;
+  if (km < 5) return [];
+  const rand = rng(hue(r.id + v.plate + r.start) * 131 + r.odoOut), places = (PLACES[t.city] || PLACES.Johannesburg).map(p => p[0]), out = [];
+  let at = places[Math.floor(rand() * places.length)];
+  for (let i = 0; i < days; i++) {
+    let h = i === 0 ? 10 : 7;
+    for (let n = 1 + Math.floor(rand() * 3); n > 0; n--) {
+      const to = places[(places.indexOf(at) + 1 + Math.floor(rand() * (places.length - 1))) % places.length];
+      h += Math.floor(rand() * 3);
+      out.push({ d: iso(addDays(i, parse(first))), time: `${pad(h)}:${pad(Math.floor(rand() * 60))}`, from: at, to, w: .4 + rand(), max: 62 + Math.floor(rand() * 68) });
+      at = to; h += 2;
+    }
   }
-  return `<button class="day ${monthKey(d) === key ? '' : 'off'} ${d === TODAY_ISO ? 'today' : ''} ${d === ui.calDay ? 'sel' : ''}" data-action="cal-day" data-d="${d}" aria-pressed="${d === ui.calDay}" aria-label="${longDay(d)}, ${label}"><b>${parse(d).getDate()}</b>${inner}</button>`;
-}
-function calendar(t) {
-  const key = monthKey(ui.calDay), first = parse(key + '-01'), shuttle = mode() === 'shuttle';
-  const start = addDays(-((first.getDay() + 6) % 7), first); // weeks start on Monday
-  const cells = Math.ceil((diffDays(iso(start), key + '-01') + daysInMonth(key)) / 7) * 7;
-  return `<div class="card cal ${shuttle ? 'shuttle' : ''}">
-    <div class="cal-h"><button class="btn icon" data-action="cal-month" data-d="-1" aria-label="Previous month">${ic('back')}</button><b>${monthLabel(key, true)}</b><button class="btn icon flip" data-action="cal-month" data-d="1" aria-label="Next month">${ic('back')}</button>
-      ${ui.calDay === TODAY_ISO ? '' : `<button class="btn sm" data-action="cal-day" data-d="${TODAY_ISO}">Today</button>`}</div>
-    <div class="cal-key">${shuttle ? '<span class="trips">Trips</span><span class="trips due">Not all paid</span>' : `<span class="ev out">${ic('key')}Going out</span><span class="ev in">${ic('flag')}Coming back</span>`}</div>
-    <div class="month-grid">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span class="dow" aria-hidden="true">${d}</span>`).join('')}${Array.from({ length: cells }, (_, i) => dayCell(t, iso(addDays(i, start)), key)).join('')}</div></div>`;
+  const all = sum(out, x => x.w); let left = km;
+  out.forEach((x, i) => { x.km = i === out.length - 1 ? left : Math.min(left, Math.round(x.w / all * km)); left -= x.km; });
+  return out;
 }
 
-function dayPanel(t) {
-  const d = ui.calDay, title = `<h2>${d === TODAY_ISO ? 'Today, ' : ''}${longDay(d)}</h2>`;
-  if (mode() === 'shuttle') {
-    const ts = t.trips.filter(x => x.date === d).sort((a, b) => a.time.localeCompare(b.time));
-    return `<div class="card">${title}${ts.length ? `<p class="day-sum">${plural(ts.length, 'trip')}, ${money(sum(ts, x => x.amount))}</p>` : ''}${tripList(ts, 'No trips on this day')}<button class="btn big" data-action="new-trip" data-date="${d}">${ic('plus')}Log a trip for this day</button></div>`;
-  }
-  const group = (name, cls, rs, note) => rs.length ? `<h3 class="${cls}">${name}</h3><div class="list">${rs.map(r => { const v = veh(t, r.vehicleId);
-    return `<a class="row" href="#/booking/${r.id}">${thumb(v)}<span class="grow"><b>${esc(v.model)}</b><small>${esc(cust(t, r.customerId).name)}${note ? `, back ${fmtShort(outUntil(r))}` : ''}</small></span>${ic('chev', 'go')}</a>`; }).join('')}</div>` : '';
-  const rs = t.rentals, html = group('Going out', 'out', rs.filter(r => r.start === d), true) + group('Coming back', 'in', rs.filter(r => outUntil(r) === d), false) + group('Already out', '', rs.filter(r => r.start < d && outUntil(r) > d), true);
-  const free = fleet(t).filter(v => !rs.some(r => r.vehicleId === v.id && r.start <= d && outUntil(r) > d));
-  return `<div class="card day-panel">${title}${html || '<p class="day-sum">No cars are out on this day.</p>'}
-    ${d >= TODAY_ISO ? `<h3>Free to book</h3><p class="day-sum">${free.length ? free.map(v => esc(v.model)).join(', ') : 'No cars are free'}</p>${free.length ? `<button class="btn big" data-action="new-booking" data-start="${d}">${ic('plus')}Book for this day</button>` : ''}` : ''}</div>`;
-}
-const calendarView = t => `<div class="cols cal-cols">${calendar(t)}${dayPanel(t)}</div>`;
+/* ---------- rental history ---------- */
+// The days the client really had the car. r.outOn and r.inOn are saved at handover
+// and return, and can differ from the booked dates (picked up early, returned late).
+const hadFrom = r => r.outOn || r.start;
+const hadUntil = r => r.status === 'active' ? maxS(r.end, TODAY_ISO) : r.inOn || r.end; // a late car is still out today
+const fmtRange = r => { const a = hadFrom(r), b = r.inOn || r.end; return a === b ? fmtDate(a) : `${fmtShort(a)} to ${b.slice(0, 4) === TODAY_ISO.slice(0, 4) && a.slice(0, 4) === b.slice(0, 4) ? fmtShort(b) : fmtDate(b)}`; };
+const NO_FILTER = { q: '', car: 'all', pay: 'all', from: '', to: '', all: false };
+ui.h = { ...NO_FILTER };
 
-/* ---------- bookings ---------- */
-function bookingList(t, rs, none) {
-  return `<div class="list">${rs.map(r => { const v = veh(t, r.vehicleId), k = contractOf(t, r), late = r.status === 'active' && r.end < TODAY_ISO;
-    return `<a class="row" href="#/booking/${r.id}">${thumb(v)}<span class="grow"><b>${esc(cust(t, r.customerId).name)}</b><small>${esc(v.model)} · ${fmtShort(r.start)} to ${fmtShort(r.end)}</small></span><span class="end">${k.status !== 'signed' ? chip('Not signed', 'amber') : late ? chip('Late', 'red') : chip(...R_STATUS[r.status])}<small>${money(r.total)}</small></span></a>`; }).join('') || empty('calendar', none)}</div>`;
+function historyFind(t) {
+  const { car, pay, from, to } = ui.h, q = ui.h.q.trim().toLowerCase(), tight = q.replace(/[\s-]/g, '');
+  return t.rentals.filter(r => {
+    if (r.status === 'upcoming' || (car !== 'all' && r.vehicleId !== car)) return false;
+    if ((from && hadUntil(r) < from) || (to && hadFrom(r) > to)) return false;
+    if (pay === 'owed' ? !rentalOwed(r) : pay !== 'all' && !payMethods(r).includes(pay)) return false;
+    if (!q) return true;
+    const c = cust(t, r.customerId), v = veh(t, r.vehicleId), k = contractOf(t, r);
+    return [c.name, vName(v), k.number].some(x => x.toLowerCase().includes(q)) || [c.phone, c.idNumber || '', c.licence || '', v.plate].some(x => x.replace(/[\s-]/g, '').toLowerCase().includes(tight));
+  }).sort((a, b) => hadFrom(b).localeCompare(hadFrom(a)));
 }
-PAGES.bookings = (t, id) => {
-  const on = ['active', 'upcoming', 'completed'].includes(id) ? id : 'calendar', of = s => t.rentals.filter(r => r.status === s);
-  const list = on === 'calendar' ? [] : on === 'completed' ? of(on).sort((a, b) => b.end.localeCompare(a.end)).slice(0, 40) : on === 'active' ? toReturn(t) : of(on).sort((a, b) => a.start.localeCompare(b.start));
+function rentalRow(t, r) {
+  const v = veh(t, r.vehicleId), k = contractOf(t, r), late = r.status === 'active' && r.end < TODAY_ISO;
+  const tag = r.status === 'upcoming' ? (k.status === 'signed' ? chip('Booked', 'violet') : chip('Not signed', 'amber')) : payChip(r);
+  return `<a class="row rental" href="#/booking/${r.id}">${thumb(v)}<span class="grow"><b>${esc(cust(t, r.customerId).name)}</b><small>${esc(v.model)} · ${fmtRange(r)}${r.status === 'active' ? ` · <span class="${late ? 'neg' : 'out-now'}">${late ? 'late' : 'out now'}</span>` : ''}</small></span><span class="end">${tag}<small>${money(r.total)}</small></span></a>`;
+}
+const bookingList = (t, rs, none) => `<div class="list">${rs.map(r => rentalRow(t, r)).join('') || empty('calendar', none)}</div>`;
+
+function historyResults(t) {
+  const list = historyFind(t), show = ui.h.all ? list : list.slice(0, 30), h = ui.h;
+  const on = Object.keys(NO_FILTER).some(k => k !== 'all' && h[k] !== NO_FILTER[k]);
+  const groups = {};
+  show.forEach(r => { (groups[monthKey(hadFrom(r))] = groups[monthKey(hadFrom(r))] || []).push(r); });
+  return `<div class="found"><b>${plural(list.length, 'rental')}</b>${on ? `<button class="link" data-action="h-clear">Clear search</button>` : ''}${list.length ? `<button class="btn sm ghost" data-action="h-csv">${ic('download')}Excel</button>` : ''}</div>
+    ${Object.entries(groups).map(([k, rs]) => `<h2 class="month-h">${monthLabel(k, true)}</h2><div class="card">${bookingList(t, rs)}</div>`).join('') || `<div class="card">${empty('search', 'No rentals match. Try another name, car or date.')}</div>`}
+    ${list.length > show.length ? `<button class="btn big" data-action="h-all">Show all ${list.length}</button>` : ''}`;
+}
+PAGES.history = t => {
+  const h = ui.h, opt = (v, l, on) => `<option value="${esc(v)}" ${v === on ? 'selected' : ''}>${esc(l)}</option>`;
   return {
-    title: 'Bookings', action: `<button class="btn primary" data-action="new-booking">${ic('plus')}New booking</button>`,
-    html: `${pills('bookings', [['calendar', 'Calendar'], ['active', 'Out now'], ['upcoming', 'Coming up'], ['completed', 'Done']].map(([k, label]) => ({ k, label, href: `#/bookings/${k}`, n: ['calendar', 'completed'].includes(k) ? 0 : of(k).length })), on, 'tabs four')}
-      ${on === 'calendar' ? calendarView(t) : `<div class="card">${bookingList(t, list, { active: 'No cars are out', upcoming: 'No bookings coming up', completed: 'Nothing finished yet' }[on])}</div>`}`,
+    title: 'Rental history', sub: 'Find who had which car, and when',
+    html: `<div class="card filters"><div class="search">${ic('search')}<input id="h-q" class="input" aria-label="Search rentals" placeholder="Client, phone, ID or number plate" value="${esc(h.q)}" autocomplete="off"></div>
+      <div class="filter-row"><label class="field"><span class="label">Car</span><select class="input" id="h-car">${opt('all', 'All cars', h.car)}${fleet(t).map(v => opt(v.id, `${vName(v)} · ${v.plate}`, h.car)).join('')}</select></label>
+      <label class="field"><span class="label">Payment</span><select class="input" id="h-pay">${[['all', 'Any'], ['Cash', 'Cash'], ['EFT', 'EFT'], ['Card', 'Card'], ['owed', 'Still owed']].map(([v, l]) => opt(v, l, h.pay)).join('')}</select></label>
+      <label class="field"><span class="label">From</span><input type="date" class="input" id="h-from" value="${h.from}"></label><label class="field"><span class="label">To</span><input type="date" class="input" id="h-to" value="${h.to}"></label></div></div>
+      <div id="h-out">${historyResults(t)}</div>`,
+    after() {
+      const draw = () => { h.all = false; $('#h-out').innerHTML = historyResults(t); };
+      $('#h-q').addEventListener('input', e => { h.q = e.target.value; draw(); });
+      $('#h-car').addEventListener('change', e => { h.car = e.target.value; draw(); });
+      $('#h-pay').addEventListener('change', e => { h.pay = e.target.value; draw(); });
+      // choosing one date searches that single day; change the other one for a longer period
+      const date = (me, other, wrong) => $('#h-' + me).addEventListener('change', e => { h[me] = e.target.value; if (h[me] && (!h[other] || wrong())) { h[other] = h[me]; $('#h-' + other).value = h[me]; } draw(); });
+      date('from', 'to', () => h.to < h.from); date('to', 'from', () => h.from > h.to);
+    },
   };
 };
 
-/* One page per booking. It always shows the single next thing to do. */
+/* ---------- bookings: cars that are out now or still to come ---------- */
+PAGES.bookings = (t, id) => {
+  const on = id === 'upcoming' ? 'upcoming' : 'active', next = t.rentals.filter(r => r.status === 'upcoming').sort((a, b) => a.start.localeCompare(b.start)), out = toReturn(t);
+  return {
+    title: 'Bookings', action: `<button class="btn primary" data-action="new-booking">${ic('plus')}New booking</button>`,
+    html: `${pills('bookings', [{ k: 'active', label: 'Out now', href: '#/bookings', n: out.length }, { k: 'upcoming', label: 'Coming up', href: '#/bookings/upcoming', n: next.length }], on, 'tabs')}
+      <div class="card">${on === 'active' ? bookingList(t, out, 'No cars are out') : bookingList(t, next, 'No bookings coming up')}</div>`,
+  };
+};
+
+/* One page per rental, before, during and after. While it is running it shows the
+   next thing to do. Afterwards it is the full record. */
 function nextStep(t, r, k) {
   const c = cust(t, r.customerId), v = veh(t, r.vehicleId), first = esc(c.name.split(' ')[0]), busy = activeRental(t, v.id);
-  if (r.status === 'completed') return `<h2>All done</h2><p>${first} brought the car back.</p>`;
+  if (r.status === 'completed') return `<h2>Rental finished</h2><p>${first} had this car from ${fmtDate(hadFrom(r))} to ${fmtDate(hadUntil(r))} and drove ${fmtKm(r.odoIn - r.odoOut)}.</p><div class="flex">${payChip(r)}</div>`;
   if (r.status === 'active') return `<h2>${r.end < TODAY_ISO ? 'This car is late' : 'The car is out'}</h2><p>Due back ${rel(r.end)} (${fmtDate(r.end)}).</p><button class="btn primary big" data-action="move" data-type="in" data-rid="${r.id}">${ic('flag')}Return car</button>`;
   if (k.status !== 'signed') return `<h2>Get the contract signed</h2><p>${k.status === 'sent' ? `Sent to ${first}. Waiting for the signature.` : `${first} signs on a phone. No printing.`}</p>
     <button class="btn wa big" data-action="k-send" data-id="${k.id}">${ic('chat')}${k.status === 'sent' ? 'Send again' : 'Send on WhatsApp'}</button><a class="btn big" href="#/sign/${t.id}.${k.id}">${ic('pen')}Sign here now</a><button class="btn ghost sm" data-action="k-copy" data-id="${k.id}">${ic('link')}Copy link</button>`;
   if (busy) return `<h2>Signed and ready</h2><p>The car is still out with ${esc(cust(t, busy.customerId).name)}, due back ${rel(busy.end)}.</p><a class="btn big" href="#/booking/${busy.id}">See that booking</a>`;
   return `<h2>Ready to hand over</h2><p>Pickup is ${rel(r.start)}. Take a few photos and give ${first} the keys.</p><button class="btn primary big" data-action="move" data-type="out" data-rid="${r.id}">${ic('key')}Hand over car</button>`;
 }
-PAGES.booking = (t, id) => {
+PAGES.booking = (t, id, tab) => {
   const r = bookingOf(t, id);
-  if (!r) return notFound('Booking not found');
-  const k = contractOf(t, r), v = veh(t, r.vehicleId), c = cust(t, r.customerId), days = diffDays(r.start, r.end);
-  const at = r.status === 'completed' ? 4 : r.status === 'active' ? 3 : k.status === 'signed' ? 2 : 1;
-  const moves = t.inspections.filter(i => i.rentalId === r.id);
+  if (!r) return notFound('Rental not found');
+  const k = contractOf(t, r), v = veh(t, r.vehicleId), c = cust(t, r.customerId), done = r.status === 'completed';
+  const at = done ? 4 : r.status === 'active' ? 3 : k.status === 'signed' ? 2 : 1;
+  const tabs = [['summary', 'Summary'], ['client', 'Client'], ['trips', 'Trips'], ['contract', 'Contract']], on = tabs.some(x => x[0] === tab) ? tab : 'summary';
+  let body;
+  if (on === 'summary') {
+    const moves = t.inspections.filter(i => i.rentalId === r.id), probs = t.issues.filter(i => i.rentalId === r.id);
+    body = `<div class="cols even">${paymentCard(t, r)}<div class="stack"><div class="card"><h2>Car and dates</h2><dl class="kv"><dt>Car</dt><dd><a href="#/car/${v.id}">${esc(vName(v))}</a></dd><dt>Number plate</dt><dd>${plate(v)}</dd><dt>Booked</dt><dd>${fmtShort(r.start)} to ${fmtDate(r.end)}</dd>${r.status === 'upcoming' ? '' : `<dt>Handed over</dt><dd>${fmtDate(hadFrom(r))}</dd>`}${done ? `<dt>Returned</dt><dd>${fmtDate(hadUntil(r))}${hadUntil(r) > r.end ? ` <span class="neg">(${plural(diffDays(r.end, hadUntil(r)), 'day')} late)</span>` : ''}</dd>` : ''}${r.odoOut != null ? `<dt>Km at handover</dt><dd>${fmtKm(r.odoOut)}</dd>` : ''}${r.odoIn != null ? `<dt>Km at return</dt><dd>${fmtKm(r.odoIn)}</dd>` : ''}</dl></div>
+      <div class="card"><h2>Photos</h2>${moves.map(i => moveCard(t, i)).join('') || empty('camera', 'Added when you hand over the car')}</div></div></div>
+      ${probs.length ? `<div class="problem-grid">${probs.map(i => problemCard(t, i)).join('')}</div>` : ''}`;
+  } else if (on === 'client') {
+    const n = t.rentals.filter(x => x.customerId === c.id).length;
+    body = `<div class="cols even"><div class="card"><h2>${esc(c.name)}</h2>${clientFacts(c)}<a class="btn big" href="#/customer/${c.id}">See all ${plural(n, 'rental')}</a></div><div class="card"><h2>Documents</h2><div class="docs">${docTile(c, 'id')}${docTile(c, 'licence')}</div></div></div>`;
+  } else if (on === 'trips') {
+    const ts = rentalTrips(t, r), days = [...new Set(ts.map(x => x.d))];
+    body = ts.length ? `<div class="stats three"><div class="stat"><span>Distance</span><b>${fmtKm(sum(ts, x => x.km))}</b></div><div class="stat"><span>Trips</span><b>${ts.length}</b></div><div class="stat"><span>Top speed</span><b class="${Math.max(...ts.map(x => x.max)) > 120 ? 'neg' : ''}">${Math.max(...ts.map(x => x.max))} km/h</b></div></div>
+      <div class="card">${days.map(d => `<h3 class="day-h">${fmtDate(d)}<span>${fmtKm(sum(ts.filter(x => x.d === d), x => x.km))}</span></h3>${ts.filter(x => x.d === d).map(x => `<div class="trip"><time>${x.time}</time><span class="grow"><b>${esc(x.from)} → ${esc(x.to)}</b><small>${fmtKm(x.km)} · top speed <span class="${x.max > 120 ? 'neg' : ''}">${x.max} km/h</span></small></span></div>`).join('')}`).join('')}<p class="note">Demo data. The real app reads this from Cartrack.</p></div>`
+      : `<div class="card">${empty('route', r.status === 'upcoming' ? 'Trips from Cartrack show here once the car is out' : 'No trips recorded for this rental')}</div>`;
+  } else {
+    body = `<div class="contract"><div class="flex contract-h">${chip(...K_STATUS[k.status])}<span class="muted">${k.signedAt ? `Signed ${fmtTs(k.signedAt)}` : ''}</span><button class="btn sm" data-action="k-print">${ic('download')}Print or save as PDF</button></div>${contractDoc(t, k)}</div>`;
+  }
   return {
-    title: c.name, sub: `${vName(v)} · ${fmtShort(r.start)} to ${fmtShort(r.end)}`, back: `#/bookings/${r.status}`,
-    html: `<ol class="steps">${['Booked', 'Signed', 'Handed over', 'Returned'].map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><i>${i < at ? ic('check') : i + 1}</i><span>${s}</span></li>`).join('')}</ol>
+    title: c.name, sub: `${vName(v)} · ${fmtRange(r)}`, back: ui.back ? ui.back : done ? '#/history' : r.status === 'upcoming' ? '#/bookings/upcoming' : '#/bookings',
+    html: `${done ? '' : `<ol class="steps">${['Booked', 'Signed', 'Handed over', 'Returned'].map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><i>${i < at ? ic('check') : i + 1}</i><span>${s}</span></li>`).join('')}</ol>`}
     <div class="hero"><div class="hero-pic">${carPic(v)}</div><div class="hero-info">${nextStep(t, r, k)}</div></div>
-    <div class="cols even">
-      <div class="card"><h2>Booking</h2><dl class="kv"><dt>Car</dt><dd><a href="#/car/${v.id}">${esc(vName(v))}</a></dd><dt>Customer</dt><dd><a href="#/customer/${c.id}">${esc(c.name)}</a></dd><dt>${days} day${days === 1 ? '' : 's'} at ${money(r.rate)}</dt><dd>${money(r.total)}</dd><dt>Deposit (refundable)</dt><dd>${money(r.deposit)}</dd><dt>To pay at pickup</dt><dd class="strong">${money(r.total + r.deposit)}</dd></dl></div>
-      <div class="card"><h2>Photos</h2>${moves.map(i => moveCard(t, i)).join('') || empty('camera', 'Added when you hand over the car')}</div>
-    </div>
-    <details class="fold contract"><summary>${ic('chev')}Contract ${esc(k.number)}</summary><button class="btn sm" data-action="k-print">${ic('download')}Print or save as PDF</button>${contractDoc(t, k)}</details>`,
+    ${pills('rental-tabs', tabs.map(([x, label]) => ({ k: x, label, href: `#/booking/${r.id}/${x}` })), on, 'tabs four')}<div class="stack">${body}</div>`,
   };
 };
 
-/* ---------- customers ---------- */
+/* ---------- clients ---------- */
 function customerRows(t) {
   const q = ui.custQ.trim().toLowerCase(), digits = q.replace(/[\s-]/g, '');
   const list = t.customers.filter(c => {
@@ -841,25 +952,24 @@ function customerRows(t) {
     return c.name.toLowerCase().includes(q) || (digits && (c.phone.replace(/\s/g, '').includes(digits) || c.idNumber.includes(digits) || plates.includes(digits)));
   }).sort((a, b) => a.name.localeCompare(b.name));
   return list.map(c => { const rs = t.rentals.filter(r => r.customerId === c.id);
-    return `<a class="row" href="#/customer/${c.id}">${avatar(c.name)}<span class="grow"><b>${esc(c.name)}</b><small>${esc(c.phone)} · ${rs.length} booking${rs.length === 1 ? '' : 's'}</small></span>${c.flagged ? chip('Warning', 'red') : rs.some(r => r.status === 'active') ? chip('Has a car', 'blue') : ''}${ic('chev', 'go')}</a>`; }).join('') || empty('search', 'No customers found');
+    return `<a class="row" href="#/customer/${c.id}">${avatar(c.name)}<span class="grow"><b>${esc(c.name)}</b><small>${esc(c.phone)} · ${plural(rs.length, 'rental')}</small></span>${c.flagged ? chip('Warning', 'red') : rs.some(r => r.status === 'active') ? chip('Has a car', 'blue') : ''}${ic('chev', 'go')}</a>`; }).join('') || empty('search', 'No clients found');
 }
 PAGES.customers = t => ({
-  title: 'Customers', action: `<button class="btn" data-action="new-customer">${ic('plus')}Add customer</button>`,
-  html: `<div class="search">${ic('search')}<input id="cust-q" class="input" aria-label="Search customers" placeholder="Name, phone, ID or number plate" value="${esc(ui.custQ)}" autocomplete="off"></div><div class="card"><div class="list" id="cust-list">${customerRows(t)}</div></div>`,
+  title: 'Clients', action: `<button class="btn" data-action="new-customer">${ic('plus')}Add client</button>`,
+  html: `<div class="search">${ic('search')}<input id="cust-q" class="input" aria-label="Search clients" placeholder="Name, phone, ID or number plate" value="${esc(ui.custQ)}" autocomplete="off"></div><div class="card"><div class="list" id="cust-list">${customerRows(t)}</div></div>`,
   after() { $('#cust-q').addEventListener('input', e => { ui.custQ = e.target.value; $('#cust-list').innerHTML = customerRows(t); }); },
 });
 const waLink = (c, msg) => `https://wa.me/${c.demo ? '' : intlPhone(c.phone)}?text=${encodeURIComponent(msg)}`;
 PAGES.customer = (t, id) => {
   const c = t.customers.find(x => x.id === id);
-  if (!c) return notFound('Customer not found');
+  if (!c) return notFound('Client not found');
   const rs = t.rentals.filter(r => r.customerId === c.id).sort((a, b) => b.start.localeCompare(a.start));
-  const doc = ok => ok ? '<span class="pos">Saved</span>' : '<span class="muted">Not added</span>';
   return {
     title: c.name, back: '#/customers',
     html: `${c.flagged ? `<div class="warn">${ic('alert')}<span><b>Warning:</b> ${esc(c.flagNote)}</span></div>` : ''}
     <div class="actions"><button class="btn primary" data-action="new-booking" data-cid="${c.id}">${ic('calendar')}New booking</button><a class="btn wa" href="${waLink(c, `Hi ${c.name.split(' ')[0]}, this is ${t.owner} from ${t.name}.`)}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a><a class="btn" href="tel:${esc(c.phone.replace(/\s/g, ''))}">${ic('phone')}Call</a></div>
-    <div class="cols"><div class="card"><h2>Bookings</h2>${bookingList(t, rs, 'No bookings yet')}</div>
-      <div class="card"><h2>Details</h2><dl class="kv"><dt>Phone</dt><dd>${esc(c.phone)}</dd><dt>ID number</dt><dd>${esc(c.idNumber) || '—'}</dd><dt>Address</dt><dd>${esc(c.address) || '—'}</dd><dt>ID copy</dt><dd>${doc(c.docs.id)}</dd><dt>Driver's licence</dt><dd>${doc(c.docs.licence)}</dd></dl>
+    <div class="cols"><div class="card"><h2>Rental history</h2>${bookingList(t, rs, 'No rentals yet')}</div>
+      <div class="stack"><div class="card"><h2>Details</h2>${clientFacts(c)}</div><div class="card"><h2>Documents</h2><div class="docs">${docTile(c, 'id')}${docTile(c, 'licence')}</div></div>
       <button class="btn ghost sm danger" data-action="toggle-flag" data-id="${c.id}">${ic('flag')}${c.flagged ? 'Remove warning' : 'Add a warning'}</button></div></div>`,
   };
 };
@@ -894,13 +1004,13 @@ const signLink = (t, k) => `${location.href.split('#')[0]}#/sign/${t.id}.${k.id}
 /* ---------- shuttle trips ---------- */
 const shuttleTrips = t => t.trips.slice().sort((x, y) => (y.date + y.time).localeCompare(x.date + x.time));
 function tripList(ts, none) {
-  return `<div class="list">${ts.map(x => `<div class="row"><span class="ricon">${ic('route')}</span><span class="grow"><b>${esc(x.from)} → ${esc(x.to)}</b><small>${x.date === TODAY_ISO ? 'Today' : fmtShort(x.date)}, ${x.time} · ${x.pax} passenger${x.pax === 1 ? '' : 's'}</small></span><span class="end"><b>${money(x.amount)}</b>${x.paid ? '<small>Paid</small>' : `<button class="btn sm" data-action="paid" data-id="${x.id}">Mark paid</button>`}</span></div>`).join('') || empty('route', none)}</div>`;
+  return `<div class="list">${ts.map(x => `<div class="row"><span class="ricon">${ic('route')}</span><span class="grow"><b>${esc(x.from)} → ${esc(x.to)}</b><small>${x.date === TODAY_ISO ? 'Today' : fmtShort(x.date)}, ${x.time} · ${x.pax} passenger${x.pax === 1 ? '' : 's'}</small></span><span class="end"><b>${money(x.amount)}</b>${x.paid ? `<small>Paid · ${esc(x.method || 'Cash')}</small>` : `<button class="btn sm" data-action="paid" data-id="${x.id}">Mark paid</button>`}</span></div>`).join('') || empty('route', none)}</div>`;
 }
 PAGES.trips = (t, id) => {
-  const on = ['all', 'unpaid'].includes(id) ? id : 'calendar', all = shuttleTrips(t), unpaid = all.filter(x => !x.paid);
+  const on = id === 'unpaid' ? 'unpaid' : 'all', all = shuttleTrips(t), unpaid = all.filter(x => !x.paid);
   return {
     title: 'Trips', action: `<button class="btn primary" data-action="new-trip">${ic('plus')}Log a trip</button>`,
-    html: `${pills('trips', [{ k: 'calendar', label: 'Calendar', href: '#/trips' }, { k: 'all', label: 'All trips', href: '#/trips/all' }, { k: 'unpaid', label: 'Not paid', href: '#/trips/unpaid', n: unpaid.length }], on, 'tabs')}${on === 'calendar' ? calendarView(t) : `<div class="card">${tripList(on === 'all' ? all.slice(0, 40) : unpaid, on === 'all' ? 'No trips yet' : 'Everyone has paid')}</div>`}`,
+    html: `${pills('trips', [{ k: 'all', label: 'All trips', href: '#/trips' }, { k: 'unpaid', label: 'Not paid', href: '#/trips/unpaid', n: unpaid.length }], on, 'tabs')}<div class="card">${tripList(on === 'all' ? all.slice(0, 40) : unpaid, on === 'all' ? 'No trips yet' : 'Everyone has paid')}</div>`,
   };
 };
 
@@ -947,7 +1057,7 @@ function renderLogin() {
     return `<button class="side-tile" data-action="login" data-tenant="${t.id}" data-v="${m}">${carPic(vs[0])}<span class="side-cap">${ic(icon)}<span class="grow"><b>${label}</b><small>${vs.length} ${m === 'shuttle' ? 'minibus' + (vs.length > 1 ? 'es' : '') : 'car' + (vs.length > 1 ? 's' : '')}</small></span>${ic('chev')}</span></button>`;
   };
   $('#app').innerHTML = `<main class="login">
-    <div class="login-h"><span class="brand-mark">${ic('car')}</span><h1>${APP_NAME}</h1><p>Cars, contracts and customers in one place.</p></div>
+    <div class="login-h"><span class="brand-mark">${ic('car')}</span><h1>${APP_NAME}</h1><p>Cars, clients and rental history in one place.</p></div>
     <div class="login-list">${Object.values(state.tenants).map(t => `<section class="login-card"><div class="login-who">${avatar(t.owner, 'lg')}<div><h2>${esc(t.owner)}</h2><small>${esc(t.name)}</small></div></div>
       <div class="side-tiles">${MODES.map(x => x[0]).filter(m => t.vehicles.some(v => v.type === m)).map(m => tile(t, m)).join('')}</div></section>`).join('')}</div>
     <p class="note">Demo with made-up data. No password needed. <button class="link" data-action="credits">Photo credits</button></p></main>`;
@@ -1063,9 +1173,31 @@ function pickMove(type) {
 }
 
 const SLOTS = ['Front', 'Back', 'Left', 'Right'];
+const METHODS = [['Cash', 'Cash'], ['EFT', 'EFT'], ['Card', 'Card']];
+function payModal(rid) {
+  const t = T(), r = bookingOf(t, rid), k = contractOf(t, r), owed = rentalOwed(r) + depositOwed(r);
+  openModal({
+    title: 'Add payment', sub: `${esc(cust(t, r.customerId).name)} · ${money(owed)} to pay`, submit: 'Save payment',
+    body: `${field('How did they pay?', choice('method', METHODS, 'EFT'))}${input('amount', 'Amount', `type="number" min="1" max="${owed}" inputmode="numeric" value="${owed}" required`)}${input('date', 'Date', `type="date" value="${TODAY_ISO}" max="${TODAY_ISO}" required`)}${input('ref', 'Reference, if there is one', `value="${esc(k.number)}"`)}`,
+    onSubmit(d) { addPayment(r, Number(d.amount), d.method, d.date, d.method === 'Cash' ? '' : d.ref.trim()); commit(); toast('Payment saved'); render(); },
+  });
+}
+function refundModal(rid) {
+  const t = T(), r = bookingOf(t, rid), held = depositHeld(r);
+  openModal({
+    title: 'Give deposit back', sub: `${esc(cust(t, r.customerId).name)} · you hold ${money(held)}`, submit: 'Save',
+    body: `${field('How?', choice('method', METHODS.slice(0, 2), 'EFT'))}${input('amount', 'Amount given back <small>less if you keep some for damage</small>', `type="number" min="1" max="${held}" inputmode="numeric" value="${held}" required`)}${input('date', 'Date', `type="date" value="${TODAY_ISO}" max="${TODAY_ISO}" required`)}`,
+    onSubmit(d) { r.payments.push({ what: 'refund', amount: Number(d.amount), method: d.method, date: d.date, ref: '' }); commit(); toast('Deposit recorded'); render(); },
+  });
+}
+function markPaidModal(id) {
+  const x = T().trips.find(y => y.id === id);
+  openModal({ title: 'Mark as paid', sub: `${esc(x.from)} → ${esc(x.to)} · ${money(x.amount)}`, submit: 'Save', body: field('How did they pay?', choice('method', METHODS, 'Cash')), onSubmit(d) { x.paid = true; x.method = d.method; commit(); toast('Marked as paid'); render(); } });
+}
+
 function moveModal({ type, rid, vid }) {
   const t = T(), r = rid && bookingOf(t, rid), v = veh(t, r ? r.vehicleId : vid), tr = tracker(t, v);
-  const k = r && contractOf(t, r);
+  const k = r && contractOf(t, r), due = type === 'out' ? rentalOwed(r) + depositOwed(r) : 0, held = type === 'in' ? depositHeld(r) : 0;
   let photos;
   openModal({
     title: { out: 'Hand over car', in: 'Return car', check: 'Weekly check' }[type], sub: `${esc(vName(v))}${r ? ' · ' + esc(cust(t, r.customerId).name) : ''}`,
@@ -1075,9 +1207,13 @@ function moveModal({ type, rid, vid }) {
       ${field('Fuel', choice('fuel', [['0', 'Empty'], ['25', '¼'], ['50', '½'], ['75', '¾'], ['100', 'Full']], '100'))}
       ${input('odo', 'Km on the clock <small>from the tracker</small>', `type="number" inputmode="numeric" value="${tr.odometer}" min="${v.odometer}" required`)}
       ${type === 'out' ? '' : `${field('Is the car OK?', choice('ok', [['yes', 'All good'], ['no', 'Something is wrong']], 'yes'))}
-      <div class="reveal" id="wrong" hidden>${input('what', 'What is wrong?', 'placeholder="Scratch on back bumper"')}${input('cost', 'Cost to fix, if you know', `${NUM} placeholder="R"`)}</div>`}`,
+      <div class="reveal" id="wrong" hidden>${input('what', 'What is wrong?', 'placeholder="Scratch on back bumper"')}${input('cost', 'Cost to fix, if you know', `${NUM} placeholder="R"`)}</div>`}
+      ${due ? field(`Payment <small>${money(r.total)} + ${money(r.deposit)} deposit</small>`, choice('pay', [...METHODS, ['', 'Not yet']])) : ''}
+      ${held ? field(`Deposit given back? <small>you hold ${money(held)}</small>`, choice('back', [...METHODS.slice(0, 2), ['', 'Not yet']])) + `<div class="reveal" id="back-amt" hidden>${input('backAmt', 'Amount given back <small>less if you keep some for damage</small>', `type="number" min="1" max="${held}" inputmode="numeric" value="${held}"`)}</div>` : ''}`,
     onOpen(form) {
       photos = bindPhotos(form);
+      ['pay', 'back'].forEach(n => $$(`input[name=${n}]`, form).forEach(x => { x.required = true; }));
+      $$('input[name=back]', form).forEach(x => x.addEventListener('change', () => { $('#back-amt').hidden = !form.elements.back.value; }));
       $$('input[name=ok]', form).forEach(x => x.addEventListener('change', () => { const bad = form.elements.ok.value === 'no'; $('#wrong').hidden = !bad; form.elements.what.required = bad; if (bad) form.elements.what.focus(); }));
     },
     onSubmit(d) {
@@ -1085,27 +1221,28 @@ function moveModal({ type, rid, vid }) {
       if (bad && !what) { toast('Say what is wrong with the car', 'error'); return false; }
       const ins = { id: uid('i'), vehicleId: v.id, rentalId: r ? r.id : null, type, date: TODAY_ISO, time: `${pad(now.getHours())}:${pad(now.getMinutes())}`, odo, fuel, notes: bad ? what : '', by: t.owner, photos: SLOTS.map((label, i) => photos[i] && { label, src: photos[i] }).filter(Boolean) };
       t.inspections.push(ins); v.odometer = odo;
-      if (type === 'out') Object.assign(r, { status: 'active', odoOut: odo, fuelOut: fuel });
-      if (type === 'in') Object.assign(r, { status: 'completed', odoIn: odo, fuelIn: fuel });
+      if (type === 'out') Object.assign(r, { status: 'active', outOn: TODAY_ISO, odoOut: odo, fuelOut: fuel });
+      if (type === 'in') Object.assign(r, { status: 'completed', inOn: TODAY_ISO, odoIn: odo, fuelIn: fuel });
       if (bad) t.issues.push({ id: uid('x'), vehicleId: v.id, rentalId: ins.rentalId, customerId: r ? r.customerId : null, inspectionId: ins.id, title: what, description: '', priority: 'medium', status: 'open', createdAt: TODAY_ISO, cost: Number(d.cost) || 0, photo: ins.photos[0] ? ins.photos[0].src : null, resolvedAt: null });
+      if (due && d.pay) addPayment(r, due, d.pay, TODAY_ISO, d.pay === 'Cash' ? '' : k.number);
+      if (held && d.back) r.payments.push({ what: 'refund', amount: Math.min(held, Math.max(1, Number(d.backAmt) || held)), method: d.back, date: TODAY_ISO, ref: '' });
       commit(); toast({ out: 'Car handed over', in: bad ? 'Car returned, problem saved' : 'Car returned', check: bad ? 'Check and problem saved' : 'Check saved' }[type]);
       go(r ? `#/booking/${r.id}` : `#/car/${v.id}/photos`);
     },
   });
 }
 
-function bookingModal({ vid, cid, start } = {}) {
+function bookingModal({ vid, cid } = {}) {
   const t = T(), cars = fleet(t), DAYS = 3;
   const clash = (id, s, e) => t.rentals.find(r => r.vehicleId === id && r.status !== 'completed' && overlapDays(r.start, r.end, s, e) > 0);
-  // start on the chosen day, or on the first day that the chosen car (or any car) is free
-  let d0 = start ? diffDays(TODAY_ISO, start) : 0;
-  while (!start && d0 < 90 && !cars.some(v => (!vid || v.id === vid) && !clash(v.id, iso(addDays(d0)), iso(addDays(d0 + DAYS))))) d0++;
+  let d0 = 0; // first day that the chosen car (or any car) is free
+  while (d0 < 90 && !cars.some(v => (!vid || v.id === vid) && !clash(v.id, iso(addDays(d0)), iso(addDays(d0 + DAYS))))) d0++;
   const people = t.customers.slice().sort((a, b) => a.name.localeCompare(b.name));
   openModal({
     title: 'New booking', submit: 'Save booking',
     body: `<div class="two">${input('start', 'Pickup', `type="date" value="${iso(addDays(d0))}" required`)}${input('end', 'Return', `type="date" value="${iso(addDays(d0 + DAYS))}" required`)}</div>
       ${field('Car', `<div class="car-pick">${cars.map(v => `<label><input type="radio" name="vehicleId" value="${v.id}" ${v.id === vid ? 'checked' : ''}><span>${carPic(v)}<b>${esc(v.model)}</b><small data-free="${v.id}"></small></span></label>`).join('')}</div>`)}
-      <label class="field"><span class="label">Customer</span><select name="customerId" class="input" required><option value="">Choose a customer</option><option value="__new">+ New customer</option>${people.map(c => `<option value="${c.id}" ${c.id === cid ? 'selected' : ''}>${esc(c.name)}${c.flagged ? ' (warning)' : ''}</option>`).join('')}</select></label>
+      <label class="field"><span class="label">Client</span><select name="customerId" class="input" required><option value="">Choose a client</option><option value="__new">+ New client</option>${people.map(c => `<option value="${c.id}" ${c.id === cid ? 'selected' : ''}>${esc(c.name)}${c.flagged ? ' (warning)' : ''}</option>`).join('')}</select></label>
       <div class="reveal" id="nc" hidden>${input('nName', 'Name')}${input('nPhone', 'Phone', 'inputmode="tel"')}${input('nId', 'ID number')}</div>
       <div id="flag"></div>
       <div class="total"><span id="calc"></span><b id="total"></b><button type="button" class="link" id="edit-price">Change price</button></div>
@@ -1144,7 +1281,7 @@ function bookingModal({ vid, cid, start } = {}) {
       if (!v || clash(v.id, d.start, d.end)) { toast('No car is free on those dates', 'error'); return false; }
       let c = t.customers.find(x => x.id === d.customerId);
       if (!c) { if (!d.nName.trim() || !d.nPhone.trim()) { toast('Add a name and phone number', 'error'); return false; } c = addCustomer(t, d.nName, d.nPhone, d.nId); }
-      const r = { id: uid('r'), vehicleId: v.id, customerId: c.id, start: d.start, end: d.end, rate: Number(d.rate), deposit: Number(d.deposit), total: days * Number(d.rate), status: 'upcoming', odoOut: null, odoIn: null, fuelOut: null, fuelIn: null, createdAt: TODAY_ISO };
+      const r = { id: uid('r'), vehicleId: v.id, customerId: c.id, start: d.start, end: d.end, rate: Number(d.rate), deposit: Number(d.deposit), total: days * Number(d.rate), status: 'upcoming', odoOut: null, odoIn: null, fuelOut: null, fuelIn: null, payments: [], createdAt: TODAY_ISO };
       const k = { id: uid('k'), number: `${t.code}-${String(++t.contractSeq).padStart(4, '0')}`, rentalId: r.id, createdAt: nowTs(), status: 'draft', sentAt: null, signedAt: null, signerName: c.name, signature: null };
       r.contractId = k.id; t.rentals.push(r); t.contracts.push(k);
       commit(); toast('Booking saved'); go(`#/booking/${r.id}`);
@@ -1153,34 +1290,34 @@ function bookingModal({ vid, cid, start } = {}) {
 }
 
 function addCustomer(t, name, phone, idNumber, docs = {}) {
-  const c = { id: uid('c'), name: name.trim(), phone: phone.trim(), email: '', idNumber: (idNumber || '').trim(), licence: '', address: '', since: TODAY_ISO, flagged: false, flagNote: '', notes: '', docs: { id: !!docs.id, licence: !!docs.licence } };
+  const c = { id: uid('c'), name: name.trim(), phone: phone.trim(), email: '', idNumber: (idNumber || '').trim(), licence: '', address: '', since: TODAY_ISO, flagged: false, flagNote: '', notes: '', docs: { id: docs.id || false, licence: docs.licence || false } };
   t.customers.push(c); return c;
 }
 function customerModal() {
   const t = T(); let photos;
   openModal({
-    title: 'Add customer', submit: 'Save customer',
-    body: `${input('name', 'Name', 'required')}${input('phone', 'Phone', 'required inputmode="tel"')}${input('idNumber', 'ID number')}
+    title: 'Add client', submit: 'Save client',
+    body: `${input('name', 'Name', 'required')}${input('phone', 'Phone', 'required inputmode="tel"')}${input('idNumber', 'ID number')}${input('licence', "Driver's licence number")}${input('address', 'Address')}
       ${field('Photos, if you have them', `<div class="photo-grid two-up">${photoSlot('ID', 'id')}${photoSlot("Driver's licence", 'licence')}</div>`)}
-      <label class="check"><input type="checkbox" required><span>The customer agrees that we keep their details (POPIA).</span></label>`,
+      <label class="check"><input type="checkbox" required><span>The client agrees that we keep their details (POPIA).</span></label>`,
     onOpen(form) { photos = bindPhotos(form); },
     onSubmit(d) {
       if (!d.name.trim() || !d.phone.trim()) { toast('Add a name and phone number', 'error'); return false; }
-      const c = addCustomer(t, d.name, d.phone, d.idNumber, photos); commit(); toast('Customer saved'); go(`#/customer/${c.id}`);
+      const c = addCustomer(t, d.name, d.phone, d.idNumber, photos); c.licence = d.licence.trim(); c.address = d.address.trim(); commit(); toast('Client saved'); go(`#/customer/${c.id}`);
     },
   });
 }
 
-function tripModal(date = TODAY_ISO) {
+function tripModal() {
   const t = T(), vs = fleet(t), now = new Date(), routes = ROUTES.slice(0, 4);
   openModal({
     title: 'Log a trip', submit: 'Save trip',
     body: `${field('Route', `<div class="routes">${routes.map((r, i) => `<label><input type="radio" name="route" value="${i}" ${i ? '' : 'checked'}><span>${esc(r[0])} → ${esc(r[1])}</span></label>`).join('')}<label><input type="radio" name="route" value="other"><span>Another route</span></label></div>`)}
       <div class="reveal" id="other" hidden>${input('from', 'From')}${input('to', 'To')}${input('km', 'Distance in km', NUM)}</div>
       <div class="two">${input('amount', 'Price', `${NUM} value="${routes[0][3]}" required`)}${field('Passengers', `<div class="stepper"><button type="button" data-action="step" data-d="-1" aria-label="Fewer">−</button><input name="pax" type="number" min="1" max="60" value="1" required aria-label="Passengers"><button type="button" data-action="step" data-d="1" aria-label="More">+</button></div>`)}</div>
-      ${field('Paid?', choice('paid', [['yes', 'Yes, paid'], ['no', 'Not yet']], 'yes'))}
+      ${field('Paid?', choice('paid', [...METHODS, ['', 'Not yet']], 'Cash'))}
       ${vs.length > 1 ? `<label class="field"><span class="label">Vehicle</span><select class="input" name="vehicleId">${vs.map(v => `<option value="${v.id}">${esc(vName(v))} · ${esc(v.plate)}</option>`).join('')}</select></label>` : `<input type="hidden" name="vehicleId" value="${vs[0].id}">`}
-      <details class="fold" ${date === TODAY_ISO ? '' : 'open'}><summary>${ic('chev')}${date === TODAY_ISO ? 'Not today? Change the date' : 'Date and time'}</summary><div class="two">${input('date', 'Date', `type="date" value="${date}"`)}${input('time', 'Time', `type="time" value="${pad(now.getHours())}:${pad(now.getMinutes())}"`)}</div></details>`,
+      <details class="fold"><summary>${ic('chev')}Not today? Change the date</summary><div class="two">${input('date', 'Date', `type="date" value="${TODAY_ISO}"`)}${input('time', 'Time', `type="time" value="${pad(now.getHours())}:${pad(now.getMinutes())}"`)}</div></details>`,
     onOpen(form) {
       const f = form.elements;
       $$('input[name=route]', form).forEach(x => x.addEventListener('change', () => { const other = f.route.value === 'other'; $('#other').hidden = !other; f.from.required = f.to.required = other; f.amount.value = other ? '' : routes[f.route.value][3]; if (other) f.from.focus(); }));
@@ -1188,7 +1325,7 @@ function tripModal(date = TODAY_ISO) {
     onSubmit(d) {
       const r = d.route === 'other' ? [d.from.trim(), d.to.trim(), Number(d.km) || 0] : routes[d.route];
       if (!r[0] || !r[1]) { toast('Fill in where the trip went', 'error'); return false; }
-      t.trips.push({ id: uid('t'), vehicleId: d.vehicleId, date: d.date || TODAY_ISO, time: d.time || '12:00', from: r[0], to: r[1], km: r[2], amount: Number(d.amount), pax: Number(d.pax), client: 'Walk-in', paid: d.paid === 'yes' });
+      t.trips.push({ id: uid('t'), vehicleId: d.vehicleId, date: d.date || TODAY_ISO, time: d.time || '12:00', from: r[0], to: r[1], km: r[2], amount: Number(d.amount), pax: Number(d.pax), client: 'Walk-in', paid: !!d.paid, method: d.paid });
       veh(t, d.vehicleId).odometer += r[2] * 2;
       commit(); toast('Trip saved'); render();
     },
@@ -1243,26 +1380,36 @@ const CREDITS = [
    ========================================================================== */
 const go = hash => { if (location.hash === hash) render(); else location.hash = hash; };
 const ACTIONS = {
-  'login': el => { state.session = { tenant: el.dataset.tenant, mode: el.dataset.v }; ui.rVeh = 'all'; ui.custQ = ''; ui.calDay = TODAY_ISO; save(); go('#/home'); },
-  'mode': el => { if (el.dataset.v === mode()) return; state.session.mode = el.dataset.v; ui.rVeh = 'all'; save(); go('#/home'); },
+  'login': el => { state.session = { tenant: el.dataset.tenant, mode: el.dataset.v }; ui.rVeh = 'all'; ui.custQ = ''; ui.h = { ...NO_FILTER }; save(); go('#/home'); },
+  'mode': el => { if (el.dataset.v === mode()) return; state.session.mode = el.dataset.v; ui.rVeh = 'all'; ui.h = { ...NO_FILTER }; save(); go('#/home'); },
   'logout': () => { state.session = null; save(); go('#/'); },
   'menu': () => $('#menu').classList.toggle('open'),
   'toggle-theme': () => { const d = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = d; try { localStorage.setItem('fleethub-theme', d); } catch (e) { /* ignore */ } render(); },
   'reset-demo': () => openModal({ title: 'Reset demo data?', sub: 'Everything you added will be removed.', submit: 'Reset', danger: true, onSubmit() { const s = state.session; state = seedData(); state.session = s; save(); toast('Demo data reset'); go('#/home'); } }),
-  'credits': () => openModal({ title: 'Photo credits', sub: 'From Wikimedia Commons, cropped, with number plates blurred. They show similar models, not the actual cars.', body: `<div class="list">${CREDITS.map(c => `<div class="row"><span class="grow"><b>${esc(c.car)}</b><small>${esc(c.author)} · ${c.url ? `<a href="${c.url}" target="_blank" rel="noopener">${c.licence}</a>` : c.licence} · <a href="${c.page}" target="_blank" rel="noopener">Original</a></small></span></div>`).join('')}</div>` }),
+  'credits': () => openModal({ title: 'Photo credits', sub: 'From Wikimedia Commons. We cut the cars out, added a white background and blanked the number plates. They show similar models, not the actual cars.', body: `<div class="list">${CREDITS.map(c => `<div class="row"><span class="grow"><b>${esc(c.car)}</b><small>${esc(c.author)} · ${c.url ? `<a href="${c.url}" target="_blank" rel="noopener">${c.licence}</a>` : c.licence} · <a href="${c.page}" target="_blank" rel="noopener">Original</a></small></span></div>`).join('')}</div>` }),
   'close-modal': () => closeModal(),
   'open-booking': el => { closeModal(); go(`#/booking/${el.dataset.rid}`); },
-  'new-booking': el => bookingModal({ vid: el.dataset.vid, cid: el.dataset.cid, start: el.dataset.start }),
+  'new-booking': el => bookingModal({ vid: el.dataset.vid, cid: el.dataset.cid }),
   'pick-move': el => pickMove(el.dataset.type),
   'move': el => moveModal(el.dataset),
   'new-customer': () => customerModal(),
-  'new-trip': el => tripModal(el.dataset.date),
+  'new-trip': () => tripModal(),
   'new-expense': () => expenseModal(),
   'new-car': () => carModal(),
   'step': el => { const i = $('input', el.parentElement); i.value = Math.min(60, Math.max(1, (Number(i.value) || 1) + Number(el.dataset.d))); },
-  'paid': el => { T().trips.find(x => x.id === el.dataset.id).paid = true; commit(); toast('Marked as paid'); render(); },
-  'cal-day': el => { ui.calDay = el.dataset.d; render(); $('.day.sel').focus({ preventScroll: true }); },
-  'cal-month': el => { const d = parse(ui.calDay), k = iso(new Date(d.getFullYear(), d.getMonth() + Number(el.dataset.d), 1)); ui.calDay = monthKey(k) === CUR_MONTH ? TODAY_ISO : k; render(); },
+  'paid': el => markPaidModal(el.dataset.id),
+  'pay': el => payModal(el.dataset.rid),
+  'refund': el => refundModal(el.dataset.rid),
+  'doc': el => { const c = T().customers.find(x => x.id === el.dataset.cid), kind = el.dataset.kind; openModal({ title: DOCS[kind], sub: esc(c.name), body: `<img class="full-pic" src="${docPic(c, kind)}" alt="${esc(DOCS[kind])}">` }); },
+  'h-clear': () => { ui.h = { ...NO_FILTER }; render(); },
+  'h-all': () => { ui.h.all = true; $('#h-out').innerHTML = historyResults(T()); },
+  'h-car': el => { ui.h = { ...NO_FILTER, car: el.dataset.vid }; ui.keepSearch = true; go('#/history'); },
+  'owed': () => { ui.h = { ...NO_FILTER, pay: 'owed' }; ui.keepSearch = true; go('#/history'); },
+  'h-csv': () => {
+    const t = T(), rows = [['Client', 'Phone', 'ID number', 'Car', 'Number plate', 'From', 'To', 'Km driven', 'Rental', 'Paid', 'Still owed', 'Paid by', 'Contract']];
+    historyFind(t).forEach(r => { const c = cust(t, r.customerId), v = veh(t, r.vehicleId); rows.push([c.name, c.phone, c.idNumber, vName(v), v.plate, r.start, r.end, r.odoIn == null ? '' : r.odoIn - r.odoOut, r.total, paidFor(r, 'rental'), rentalOwed(r), payMethods(r).join(' + '), contractOf(t, r).number]); });
+    saveCsv(rows, `${t.code}-rental-history.csv`);
+  },
   'month': el => { const ms = lastMonths(6); ui.rMonth = ms[ms.indexOf(ui.rMonth) + Number(el.dataset.d)] || ui.rMonth; render(); },
   'r-car': el => { ui.rVeh = el.dataset.vid; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   'toggle-flag': el => {
@@ -1286,18 +1433,31 @@ const ACTIONS = {
   'export-csv': () => {
     const t = T(), key = ui.rMonth, rows = [['Vehicle', 'Number plate', 'Month', 'Income', 'Expenses', 'Profit', 'Km', 'Days rented', 'Trips']];
     fleet(t).filter(v => ui.rVeh === 'all' || v.id === ui.rVeh).forEach(v => { const m = metrics(t, v.id, key); rows.push([vName(v), v.plate, monthLabel(key, true), m.income, m.expenses, m.profit, m.km, m.daysRented, m.trips]); });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' }));
-    a.download = `${t.code}-${mode()}-report-${key}.csv`; document.body.appendChild(a); a.click(); a.remove(); toast('Report downloaded');
+    saveCsv(rows, `${t.code}-${mode()}-report-${key}.csv`);
   },
   'sig-clear': () => window.__sigPad && window.__sigPad.clear(),
 };
+function saveCsv(rows, name) {
+  // a leading = + - @ would run as a formula in Excel, so those cells are kept as text
+  const cell = x => `"${(typeof x === 'string' ? x.replace(/^[=+\-@]/, "'$&") : String(x)).replace(/"/g, '""')}"`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('File downloaded');
+}
 function markSent(k) { if (k.status === 'draft') { k.status = 'sent'; k.sentAt = nowTs(); commit(); render(); } }
 
 document.addEventListener('click', e => {
   const menu = $('#menu');
   if (menu && !e.target.closest('.acct-wrap')) menu.classList.remove('open');
+  // History in the nav always starts a new search. The Back link keeps the last one.
+  if (e.target.closest('.main-nav a[href="#/history"], .card-h a[href="#/history"]')) { ui.h = { ...NO_FILTER }; if (location.hash === '#/history') render(); }
   const el = e.target.closest('[data-action]');
   if (el && ACTIONS[el.dataset.action]) { e.preventDefault(); if (el.closest('#menu')) menu.classList.remove('open'); ACTIONS[el.dataset.action](el); }
+});
+// "Add photo" on a client's ID copy or licence
+document.addEventListener('change', async e => {
+  const inp = e.target.closest('[data-doc]'); if (!inp || !inp.files[0]) return;
+  const c = T().customers.find(x => x.id === inp.dataset.cid);
+  try { c.docs[inp.dataset.doc] = await compressImage(inp.files[0], 900); commit(); toast('Document saved'); render(); } catch (err) { toast('Could not read that photo', 'error'); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); $('#menu')?.classList.remove('open'); } });
 window.addEventListener('hashchange', () => { closeModal(); render(); });

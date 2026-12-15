@@ -1,6 +1,6 @@
 # Car photo credits
 
-All photos come from Wikimedia Commons. They were cropped and resized, and readable number plates were blurred.
+All photos come from Wikimedia Commons. The cars were cut out and placed on a white background with a shadow, and the number plates were blanked.
 They show similar models, not the actual cars. The edited versions are shared under the same licence as each original.
 
 | File | Author | Licence | Original |
