@@ -708,8 +708,8 @@ PAGES.home = t => mode() === 'shuttle' ? shuttleHome(t) : rentalHome(t);
 
 const act = (action, icon, label, attrs = '', n = 0) => `<button class="act" data-action="${action}" ${attrs}><span class="act-ic">${ic(icon)}${n ? `<em>${n}</em>` : ''}</span><span>${label}</span></button>`;
 const actLink = (href, icon, label) => `<a class="act" href="${href}"><span class="act-ic">${ic(icon)}</span><span>${label}</span></a>`;
-// The top of Home: greeting, one vehicle and three figures
-const welcome = (t, v, line, stats) => `<section class="welcome"><div class="w-text"><p>${DAY3[TODAY.getDay()]} ${fmtDate(TODAY_ISO)}</p><h1>${esc(greeting(t))}</h1><span>${line}</span></div><div class="w-car" aria-hidden="true">${carPic(v)}</div>
+// The top of Home: greeting and three figures
+const welcome = (t, line, stats) => `<section class="welcome"><div class="w-text"><p>${DAY3[TODAY.getDay()]} ${fmtDate(TODAY_ISO)}</p><h1>${esc(greeting(t))}</h1><span>${line}</span></div>
   <div class="w-stats">${stats.map(([n, label, href]) => `<a href="${href}"><b>${n}</b><span>${label}</span></a>`).join('')}</div></section>`;
 const duo = items => `<div class="duo">${items.map(([icon, label, value, href, cls = '', attrs = '']) => `<a class="card" href="${href}" ${attrs}><span class="fact-ic ${cls}">${ic(icon)}</span><small>${label}</small><b data-count="${value}">${money(value)}</b></a>`).join('')}</div>`;
 const dayLabel = d => d === TODAY_ISO ? 'Today' : d === iso(addDays(1)) ? 'Tomorrow' : fmtDay(d);
@@ -724,7 +724,7 @@ function rentalHome(t) {
   show.forEach(e => { const k = e.d < TODAY_ISO ? 'Overdue' : dayLabel(e.d); (groups[k] = groups[k] || []).push(e); });
   return {
     title: greeting(t), bare: true,
-    html: `${welcome(t, free[0] || fleet(t)[0], free.length ? `${plural(free.length, 'vehicle')} ready to rent` : 'All vehicles are in use today', [[free.length, 'Available', '#/bookings'], [out.length, 'On rental', '#/bookings/active'], [due, 'Due today', '#/bookings/upcoming']])}
+    html: `${welcome(t, free.length ? `${plural(free.length, 'vehicle')} ready to rent` : 'All vehicles are in use today', [[free.length, 'Available', '#/bookings'], [out.length, 'On rental', '#/bookings/active'], [due, 'Due today', '#/bookings/upcoming']])}
     <div class="acts">${act('new-booking', 'plus', 'New booking', 'data-main')}${act('pick-move', 'key', 'Handover', 'data-type="out"', ready.filter(r => r.start <= TODAY_ISO).length)}${act('pick-move', 'flag', 'Return', 'data-type="in"', out.filter(r => r.end <= TODAY_ISO).length)}${actLink('#/bookings', 'calendar', 'Availability')}</div>
     <div class="cols home">
       <section><div class="sec-h"><h2>Schedule</h2><a href="#/bookings/upcoming">View all</a></div><div class="card sched">${Object.entries(groups).map(([day, list]) => `<h3 class="${day === 'Overdue' ? 'neg' : ''}">${day}</h3>${list.map(e => { const v = veh(t, e.r.vehicleId), k = contractOf(t, e.r);
@@ -739,7 +739,7 @@ function shuttleHome(t) {
   const m = metrics(t, 'all', CUR_MONTH), trips = shuttleTrips(t), today = trips.filter(x => x.date === TODAY_ISO), unpaid = trips.filter(x => !x.paid), v = fleet(t)[0];
   return {
     title: greeting(t), bare: true,
-    html: `${welcome(t, v, `${plural(today.length, 'trip')} completed today`, [[today.length, 'Trips today', '#/trips'], [sum(today, x => x.pax), 'Passengers', '#/trips'], [m.trips, 'This month', '#/reports']])}
+    html: `${welcome(t, `${plural(today.length, 'trip')} completed today`, [[today.length, 'Trips today', '#/trips'], [sum(today, x => x.pax), 'Passengers', '#/trips'], [m.trips, 'This month', '#/reports']])}
     <div class="acts">${act('new-trip', 'plus', 'Log a trip', 'data-main')}${act('move', 'check', 'Inspection', `data-type="check" data-vid="${v.id}"`)}${actLink('#/trips/unpaid', 'wallet', 'Payments')}${actLink('#/reports', 'chart', 'Reports')}</div>
     <div class="cols home"><section><div class="sec-h"><h2>Trips today</h2><a href="#/trips">View all</a></div><div class="card">${tripList(today, 'No trips recorded today.')}</div></section>
       <div class="stack">${duo([['trend', 'Income this month', Math.round(m.income), '#/reports'], ['wallet', 'Outstanding', sum(unpaid, x => x.amount), '#/trips/unpaid', unpaid.length ? 'amber' : '']])}</div></div>`,
