@@ -1,13 +1,13 @@
 'use strict';
 /* ==========================================================================
-   FleetHub — Fleet, rentals, inspections & contracts (proof of concept)
+   FleetSuite — car rental: bookings, agreements, handover and return, payments and reports (proof of concept)
    Plain HTML/CSS/JS. All data is DUMMY data stored in this browser only
    (localStorage). In the real product this moves to a backend + database.
    ========================================================================== */
 
-const APP_NAME = 'FleetHub';
-const STORE_KEY = 'fleethub-demo-v1';
-const DATA_VERSION = 5; // bump when the dummy data changes shape
+const APP_NAME = 'FleetSuite';
+const STORE_KEY = 'fleethub-demo-v1'; // kept, so the live site does not lose its place
+const DATA_VERSION = 12; // bump when the dummy data changes shape
 const SERVICE_INTERVAL = 15000;
 
 /* ---------- helpers ---------- */
@@ -32,6 +32,8 @@ const TODAY_ISO = iso(TODAY);
 const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 // Dates always read dd/mm/yyyy
 const fmtDate = s => `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`;
+// Day and month only, for tight places
+const fmtShort = s => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
 const fmtTs = ts => (ts.length > 10 ? `${fmtDate(ts)}, ${ts.slice(11, 16)}` : fmtDate(ts));
 const nowTs = () => { const d = new Date(); return `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
 const rel = s => {
@@ -117,8 +119,25 @@ const I = {
   home: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
-  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
   bus: '<path d="M4 17V6a2 2 0 0 1 2-2h11a3 3 0 0 1 3 2.6l1 5.4v5h-2M9 17h6M4 17H3M4 11h16.5M10 4v7M15 4v7"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+  bed: '<path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/>',
+  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  sparkle: '<path d="m12 3 1.9 5.1a3 3 0 0 0 1.8 1.8L21 12l-5.3 2.1a3 3 0 0 0-1.8 1.8L12 21l-1.9-5.1a3 3 0 0 0-1.8-1.8L3 12l5.3-2.1a3 3 0 0 0 1.8-1.8z"/>',
+  fleet: '<path d="M5.5 10.2 7 6.6A1.8 1.8 0 0 1 8.7 5.5h6.6a1.8 1.8 0 0 1 1.7 1.1l1.5 3.6"/><rect x="3.5" y="10" width="17" height="8" rx="2"/><path d="M6.5 18v1.6M17.5 18v1.6M9.5 12.2v1.4M14.5 12.2v1.4M10 15.4c1.2 .9 2.8 .9 4 0"/>',
+  suite: '<path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><rect x="3.5" y="7" width="17" height="13" rx="3"/><path d="M9.5 10.3v2.2M14.5 10.3v2.2M9 15.4c1.7 1.6 4.3 1.6 6 0"/>',
+  bag: '<rect x="4" y="7" width="16" height="13" rx="2.5"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M9 11v5M15 11v5"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v13"/>',
+  minus: '<circle cx="12" cy="12" r="10"/><path d="M7.5 12h9"/>',
+  signal: '<path d="m2 2 20 20M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2-1.5M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5M12 20h.01"/>',
+  bulb: '<path d="M9 18h6M10 22h4M15.1 14c.2-1 .6-1.700 1.400-2.500A5.800 5.800 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .2 2.200 1.500 3.500.7.7 1.200 1.500 1.400 2.500"/>',
+  tv: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="m17 2-5 5-5-5"/>',
+  drop: '<path d="M12 2.700s-7 7.300-7 12.300a7 7 0 0 0 14 0c0-5-7-12.300-7-12.300z"/>',
+  snow: '<path d="M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M9 4l3 3 3-3M9 20l3-3 3 3"/>',
+  sofa: '<path d="M4 11V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3M2 13a2 2 0 0 1 4 0v2h12v-2a2 2 0 0 1 4 0v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM5 19v2M19 19v2"/>',
+  plug: '<path d="M12 22v-5M9 8V2M15 8V2M18 8v4a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5V8z"/>',
+  shirt: '<path d="M20.400 3.500 16 2a4 4 0 0 1-8 0L3.600 3.500a2 2 0 0 0-1.300 2.200l.6 3.500a1 1 0 0 0 1 .8H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.100a1 1 0 0 0 1-.8l.6-3.500a2 2 0 0 0-1.300-2.200z"/>',
+  ring: '<circle cx="12" cy="15" r="7"/><path d="m9 8-1.500-3L10 2h4l2.500 3L15 8"/>',
+  more: '<circle cx="12" cy="12" r="1.300"/><circle cx="19" cy="12" r="1.300"/><circle cx="5" cy="12" r="1.300"/>',
   send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
 };
 const ic = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[name] || ''}</svg>`;
@@ -209,31 +228,12 @@ const SEED = {
       ['Returned with quarter tank', 'Contract says full tank. Fuel charged to client.', 'low', 'resolved', 650],
     ],
   },
-  mohammed: {
-    id: 'mohammed', code: 'MSR', name: "Mo's Shuttle & Rentals", owner: 'Mohammed', city: 'Durban', phone: '083 555 0198', seed: 7777,
-    vehicles: [
-      { make: 'Toyota', model: 'Quantum 2.5 D-4D', year: 2019, colour: 'White', plate: 'ND 482-117', photo: 'img/quantum.webp', body: 'van', type: 'shuttle', rate: 0, odo: 196000, licDays: 74, sinceService: 11200, insurance: 1650, loc: 'King Shaka International Airport', seats: 14 },
-      { make: 'Toyota', model: 'Corolla Cross', year: 2022, colour: 'Grey', plate: 'ND 905-336', photo: 'img/corolla-cross.webp', body: 'suv', type: 'rental', rate: 650, odo: 47500, licDays: 160, sinceService: 6000, insurance: 1350, loc: 'Gateway Theatre of Shopping, Umhlanga' },
-    ],
-    customers: [
-      ['Priya Naidoo', '083 664 2190', '45 Chartwell Dr, Umhlanga'],
-      ['Sibusiso Zulu', '072 903 1147', '11 Florida Rd, Morningside'],
-      ['Ruan Pretorius', '082 410 7765', '7 Ocean Way, Ballito'],
-      ['Yusuf Moosa', '076 288 5013', '28 Grey St, Durban CBD'],
-      ['Nandi Ngcobo', '061 745 3388', '16 Jan Hofmeyr Rd, Westville'],
-    ],
-    issues: [
-      ['Kerbed front-left rim', 'Scuffed rim, not on the handover photos. Quote requested.', 'medium', 'open', 900],
-      ['Sand all over the interior', 'Beach trip. Valet booked and charged to client.', 'low', 'resolved', 350],
-    ],
-  },
 };
 const ROUTES = [
-  ['King Shaka Airport', 'Umhlanga Rocks', 22, 450], ['Durban CBD', 'King Shaka Airport', 36, 600], ['Ballito', 'King Shaka Airport', 18, 400],
-  ['King Shaka Airport', 'Westville', 48, 750], ['Durban CBD', 'Pietermaritzburg', 80, 1400], ['Umhlanga Rocks', 'uShaka Marine World', 20, 420],
-  ['King Shaka Airport', 'Durban CBD', 36, 600], ['Umhlanga Rocks', 'King Shaka Airport', 22, 450],
+  ['Rosebank', 'OR Tambo Airport', 30, 550], ['OR Tambo Airport', 'Rosebank', 30, 550], ['Rosebank', 'Sandton', 6, 180], ['Sandton', 'Rosebank', 6, 180],
+  ['Rosebank', 'Melrose Arch', 5, 150], ['Rosebank', 'Lanseria Airport', 38, 650], ['Rosebank', 'Johannesburg CBD', 9, 220], ['Rosebank Gautrain', 'Parktown', 4, 120],
 ];
-const SHUTTLE_CLIENTS = ['Walk-in', 'Coastal Breeze Guesthouse', 'Ndlovu Logistics (account)', 'Private booking', 'Sea Point Lodge', 'Online airport transfer'];
+const SHUTTLE_CLIENTS = ['Walk-in', 'Apartment guest', 'Corporate account', 'Private booking', 'Airport transfer', 'Online booking'];
 const OUT_NOTES = ['No new damage. Spare wheel & jack present.', 'Clean inside and out, full tank.', 'Existing scuff on rear bumper noted (see photo).', 'All good. Client walked around the car with us.', 'Tyres checked. Existing small chip on windscreen.'];
 const IN_NOTES = ['Returned in good condition.', 'Returned slightly dirty, valet booked.', 'No new damage. Fuel topped up by client.', 'Returned on time, all good.', 'Small stone chip on bonnet, within fair wear.'];
 
@@ -245,7 +245,7 @@ function buildTenant(cfg) {
   const id = p => `${p}${++n}`;
   const t = {
     id: cfg.id, code: cfg.code, name: cfg.name, owner: cfg.owner, city: cfg.city, phone: cfg.phone,
-    vehicles: [], customers: [], rentals: [], inspections: [], contracts: [], issues: [], expenses: [], trips: [], blocks: [], activity: [], contractSeq: 0,
+    vehicles: [], customers: [], rentals: [], inspections: [], contracts: [], issues: [], expenses: [], trips: [], blocks: [], activity: [], contractSeq: 0, units: [], stays: [], staff: [], jobs: [], lost: [], repairs: [], outbox: [], offline: {}, day: {},
   };
 
   cfg.customers.forEach(c => {
@@ -314,7 +314,6 @@ function buildTenant(cfg) {
     } else {
       for (let d = -178; d <= 0; d++) {
         const date = addDays(d);
-        if (d % 7 === 0) t.inspections.push({ id: id('i'), vehicleId: v.id, rentalId: null, type: 'check', date: iso(date), time: '06:10', odo, fuel: pick([100, 75, 75]), photos: [], notes: pick(['Weekly check: tyres, oil, lights OK.', 'Weekly check: cleaned interior, all seatbelts OK.', 'Weekly check: coolant topped up.']), by: cfg.owner });
         if ((date.getDay() === 0 && r() < 0.6) || r() < 0.16) continue;
         const nTrips = d === 0 ? 1 : between(1, 3);
         const times = Array.from({ length: nTrips }, () => between(5, 19)).sort((a, b) => a - b);
@@ -375,27 +374,46 @@ function buildTenant(cfg) {
   return t;
 }
 
+// saved photos of vehicles are kept in the img folder
 function seedData() {
-  return { version: DATA_VERSION, seededOn: TODAY_ISO, dirty: false, session: null, tenants: { ismail: buildTenant(SEED.ismail), mohammed: buildTenant(SEED.mohammed) } };
+  return { version: DATA_VERSION, seededOn: TODAY_ISO, dirty: false, session: null, tenants: { ismail: buildTenant(SEED.ismail) } };
 }
 
 /* ---------- persistence ---------- */
 function load() { try { const s = localStorage.getItem(STORE_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
-function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); return true; } catch (e) { return false; } }
-function commit() { state.dirty = true; if (!save()) toast('Storage is full. Changes will be kept for this session only.', 'error'); }
+/* The data is shared by every open tab, so a supervisor's screen and a cleaner's phone
+   can be shown next to each other. Who is signed in belongs to one tab. Opening
+   index.html?as=nomsa signs that person in straight away, for the side-by-side demo. */
+const AS = new URLSearchParams(location.search).get('as') || '', SESSION_KEY = 'fleetsuite-session' + (AS && '-' + AS);
+function save() { try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(state.session)); localStorage.setItem(STORE_KEY, JSON.stringify({ ...state, session: null })); return true; } catch (e) { return false; } }
+let dataRev = 0; // goes up with every change, so lists worked out from the data are rebuilt
+function commit() { dataRev++; state.dirty = true; if (!save()) toast('Storage is full. Changes will be kept for this session only.', 'error'); }
 
-let state = load();
-if (!state || state.version !== DATA_VERSION || (!state.dirty && state.seededOn !== TODAY_ISO)) {
-  const session = state && state.session;
-  state = seedData();
-  state.session = session || null;
-  save();
+let state = null;
+function boot() {
+  let session = null; try { session = JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch (e) { /* ignore */ }
+  state = load();
+  if (!state || state.version !== DATA_VERSION || !state.dirty) { const keep = state && state.version === DATA_VERSION && state.seededOn === TODAY_ISO && Date.now() - state.made < 18e5; if (!keep) state = { ...seedData(), made: Date.now() }; }
+  if (state.seededOn !== TODAY_ISO && state.dirty) newDay();
+  state.session = session; if (!session && ACCOUNTS[AS]) state.session = { tenant: 'ismail', mode: 'rental', ...ACCOUNTS[AS] };
+  save(); render();
 }
+// Work from an earlier day is kept, but the cleaning list starts empty
+function newDay() { Object.values(state.tenants).forEach(t => { if (t.units.length && t.day.date !== TODAY_ISO) { t.jobs = []; t.outbox = []; t.offline = {}; t.day = {}; } }); state.seededOn = TODAY_ISO; }
+/* Another tab saved something: take over its data without replacing the objects, so
+   a form that is open keeps working on the right record. */
+function sync(a, b) {
+  if (Array.isArray(a) && Array.isArray(b)) { const old = new Map(a.filter(x => x && x.id).map(x => [x.id, x])); a.splice(0, a.length, ...b.map(y => y && y.id && old.has(y.id) ? sync(old.get(y.id), y) : y)); return a; }
+  Object.keys(a).forEach(k => { if (!(k in b)) delete a[k]; }); Object.keys(b).forEach(k => { const x = a[k], y = b[k]; a[k] = x && y && typeof x === 'object' && typeof y === 'object' && Array.isArray(x) === Array.isArray(y) ? sync(x, y) : y; }); return a;
+}
+let stale = false;
+const typing = () => !!$('.modal') || !!(document.activeElement && document.activeElement.matches('.page input, .page textarea, .page select'));
+const refresh = () => { if (!stale || typing()) return; stale = false; render(); };
+window.addEventListener('storage', e => { if (e.key !== STORE_KEY || !e.newValue || !state) return; const next = JSON.parse(e.newValue); if (next.version !== DATA_VERSION) return; delete next.session; const mine = state.session; delete state.session; sync(state, next); dataRev++; state.session = mine; stale = true; refresh(); });
+document.addEventListener('focusout', () => setTimeout(refresh, 250));
+setInterval(() => { if (state && state.session && ['day', 'staff'].includes(route().page)) stale = true; refresh(); }, 60000); // "4 min ago" stays right
 
-// saved data from before the pictures had clear backgrounds
-Object.values(state.tenants).forEach(t => t.vehicles.forEach(v => { v.photo = (v.photo || '').replace(/^(img\/.+)\.jpg$/, '$1.webp'); }));
-
-try { document.documentElement.dataset.theme = localStorage.getItem('fleethub-theme') || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
+try { document.documentElement.dataset.theme = localStorage.getItem('fleetsuite-theme') || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
 
 const ui = { av: { from: TODAY_ISO, to: iso(addDays(3)) }, custQ: '', rVeh: 'all', rMonth: CUR_MONTH };
 
@@ -403,10 +421,14 @@ const ui = { av: { from: TODAY_ISO, to: iso(addDays(3)) }, custQ: '', rVeh: 'all
 const T = () => state.tenants[state.session.tenant];
 const veh = (t, id) => t.vehicles.find(v => v.id === id);
 const cust = (t, id) => t.customers.find(c => c.id === id) || { name: 'Unknown', phone: '', id: '' };
-/* A business can run rentals, a shuttle, or both. The signed-in person works in
-   one side at a time, and every page only shows vehicles from that side. */
+/* Two parts: the apartments (mode "main") and Transport, which has the car rental
+   and the shuttle. Vehicle pages only show vehicles from the side that is open. */
+const RIDES = ['rental', 'shuttle'];
 const mode = () => state.session.mode;
-const everyCar = t => t.vehicles.filter(v => v.type === mode()); // includes vehicles that left the fleet
+const hasMode = (t, m) => RIDES.includes(m) ? isRole('manager') && t.vehicles.some(v => v.type === m) : m === 'main' && t.units.length > 0;
+const ride = t => RIDES.includes(state.session.ride) && hasMode(t, state.session.ride) ? state.session.ride : hasRentals(t) ? 'rental' : 'shuttle'; // the side of Transport used last
+const everyCar = t => t.vehicles.filter(v => !RIDES.includes(mode()) || v.type === mode()); // includes vehicles that left the fleet
+const ofType = (t, type) => t.vehicles.filter(v => v.type === type && !v.archived);
 const fleet = t => everyCar(t).filter(v => !v.archived);
 const hasRentals = t => t.vehicles.some(v => v.type === 'rental');
 const hasShuttle = t => t.vehicles.some(v => v.type === 'shuttle');
@@ -493,13 +515,30 @@ function metrics(t, vid, key) {
    SHELL & ROUTER
    ========================================================================== */
 const NAV = {
+  main: [['day', 'Today', 'home'], ['units', 'Units', 'bed'], ['staff', 'Staff', 'users'], ['money', 'Money', 'wallet']],
+  supervisor: [['day', 'Today', 'home'], ['units', 'Units', 'bed'], ['staff', 'Staff', 'users']],
   rental: [['home', 'Home', 'home'], ['bookings', 'Bookings', 'calendar'], ['history', 'History', 'clock'], ['cars', 'Vehicles', 'car'], ['customers', 'Clients', 'users']],
   shuttle: [['home', 'Home', 'home'], ['trips', 'Trips', 'route'], ['cars', 'Shuttle', 'bus']],
 };
-const NAV_PARENT = { car: 'cars', map: 'cars', problems: 'cars', booking: 'bookings', customer: 'customers' };
-const DEEP = ['car', 'booking', 'customer'];
-const RENTAL_ONLY = ['history', 'bookings', 'booking', 'customers', 'customer'];
-const MODES = [['rental', 'Rentals', 'key'], ['shuttle', 'Shuttle', 'bus']];
+const NAV_PARENT = { car: 'cars', map: 'cars', problems: 'cars', booking: 'bookings', customer: 'customers', unit: 'units', check: 'day', owner: 'money', bill: 'units', person: 'staff' };
+const DEEP = ['car', 'booking', 'customer', 'unit', 'check', 'owner', 'bill', 'person'];
+const BOSS_ONLY = ['money', 'owner', 'bill']; // supervisors do not see money
+const navNow = () => RIDES.includes(mode()) ? NAV[mode()] : isRole('supervisor') ? NAV.supervisor : NAV.main;
+const homeOf = () => RIDES.includes(mode()) ? 'home' : 'day';
+const SIDES = [['rental', 'Car rental', 'car'], ['shuttle', 'Shuttle', 'bus']];
+// Pages that live in one area. Opening one from somewhere else switches to that area.
+const OWNER = { history: 'rental', bookings: 'rental', booking: 'rental', trips: 'shuttle' };
+['day', 'units', 'staff', 'money', 'unit', 'check', 'owner', 'bill', 'person'].forEach(k => { OWNER[k] = 'main'; });
+function modeFor(t, p, id) {
+  const v = p === 'car' && veh(t, id); if (v) return v.type; if (OWNER[p]) return OWNER[p];
+  if (['cars', 'map', 'problems', 'reports'].includes(p) && !RIDES.includes(mode())) return ride(t);
+  return ['customers', 'customer'].includes(p) ? 'rental' : mode();
+}
+// Every visited address remembers its area, so Back returns to the right one
+const trail = []; let step = 0;
+const remember = () => { const h = history.state; if (h && h.i != null) step = h.i; else step++; trail[step] = location.hash; try { history.replaceState({ i: step, m: mode() }, ''); } catch (e) { /* ignore */ } };
+const forget = () => { try { history.replaceState(null, ''); } catch (e) { /* ignore */ } };
+function setMode(m) { state.session.mode = m; if (RIDES.includes(m)) state.session.ride = m; }
 
 // #/page/id/tab
 function route() {
@@ -525,6 +564,19 @@ function cascade(el) {
   $$(':scope > *', el).forEach((x, i) => x.style.setProperty('--i', Math.min(i, 7)));
   $$('.list, .car-grid, .problem-grid, .stats, .ready, .acts, .facts, .av-list', el).forEach(l => [...l.children].slice(0, 10).forEach((x, i) => { x.style.setProperty('--n', i); x.classList.add('item'); }));
   el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
+}
+/* A page that just opened: figures count up, and squares and bookings arrive one after
+   the other. The class is removed again, so filtering or typing does not replay it. */
+function settle(el) {
+  $$('.sq', el).forEach((x, i) => x.style.setProperty('--n', Math.min(i, 50)));
+  $$('.cal-row', el).forEach((r, i) => $$('.bk', r).forEach(b => b.style.setProperty('--n', Math.min(i, 24))));
+  el.classList.add('fresh'); clearTimeout(settle.t); settle.t = setTimeout(() => el.classList.remove('fresh'), 1400);
+  $$('.stat b, .w-stats b, .big-n b, .counts b, .meter > b', el).forEach(b => {
+    if (b.dataset.count != null || b.children.length) return;
+    const m = /^(\D*?)(\d{1,3}(?: \d{3})+|\d+)((?:\.\d+)?)(.*)$/.exec(b.textContent), target = m ? Number(m[2].replace(/ /g, '')) : 0; if (!target) return;
+    const t0 = performance.now(), step = now => { const p = Math.min(1, (now - t0) / 650); b.textContent = m[1] + num(target * (1 - Math.pow(1 - p, 4))) + (p < 1 ? '' : m[3]) + m[4]; if (p < 1 && b.isConnected) requestAnimationFrame(step); };
+    b.textContent = m[1] + '0' + m[4]; requestAnimationFrame(step);
+  });
 }
 function countUp(el) {
   const target = Number(el.dataset.count) || 0, t0 = performance.now();
@@ -593,28 +645,33 @@ function navigate() {
 function render() {
   const { page, id, tab } = route(), root = document.documentElement;
   document.body.classList.remove('print-paper');
-  if (page === 'sign') { delete root.dataset.mode; return renderSign(id); }
-  if (!state.session || !state.tenants[state.session.tenant]) { delete root.dataset.mode; last = { key: null, nav: 0, deep: false }; return renderLogin(); }
+  if (page === 'sign') { trail.length = 0; delete root.dataset.mode; return renderSign(id); }
+  if (!state.session || !state.tenants[state.session.tenant]) { delete root.dataset.mode; delete root.dataset.role; last = { key: null, nav: 0, deep: false }; return renderLogin(); }
   const t = T();
-  if (!NAV[mode()] || (mode() === 'shuttle' ? !hasShuttle(t) : !hasRentals(t))) state.session.mode = hasRentals(t) ? 'rental' : 'shuttle';
+  const was = history.state && history.state.m; if (was && NAV[was] && was !== mode()) setMode(was);
+  if (!NAV[mode()] || !hasMode(t, mode())) setMode(hasMode(t, 'main') ? 'main' : ride(t));
+  root.dataset.role = state.session.role;
 
   let p = PAGES[page] ? page : 'home';
-  const v = p === 'car' && veh(t, id);
-  if (v && v.type !== mode()) { state.session.mode = v.type; save(); }
-  if (mode() === 'shuttle' ? RENTAL_ONLY.includes(p) : p === 'trips') p = 'home';
-  root.dataset.mode = mode();
+  const need = modeFor(t, p, id);
+  if (need !== mode()) { if (hasMode(t, need)) { setMode(need); save(); } else p = 'home'; }
+  if (mode() === 'main' && p === 'home' || isRole('supervisor') && BOSS_ONLY.includes(p)) p = 'day';
+  remember(); root.dataset.mode = mode();
 
   // keep a history search while opening its results, start fresh from anywhere else
   if (p === 'history' && !ui.keepSearch && !['history', 'booking'].includes(last.page)) ui.h = { ...NO_FILTER };
   ui.keepSearch = false;
   // Back from a rental returns to the page it was opened from
-  if (p === 'booking' && last.page !== 'booking') ui.back = ['history', 'customer', 'car', 'bookings', 'home'].includes(last.page) ? last.hash : '';
+  if (p === 'booking' && last.page !== 'booking') ui.back = ['history', 'customer', 'car', 'bookings', 'home', 'bill'].includes(last.page) ? last.hash : '';
+  if (p === 'unit' && !['unit', 'check', 'owner', 'bill', 'booking'].includes(last.page)) ui.unitBack = NAV.main.some(n => n[0] === last.page) ? last.hash : '';
+  if (p === 'customer' && !['customer', 'booking', 'car'].includes(last.page)) ui.custBack = ['customers', 'unit'].includes(last.page) ? last.hash : '';
 
   const out = PAGES[p](t, id, tab);
   const deep = DEEP.includes(p), key = `${mode()}/${p}/${deep ? id : ''}`, past = p === 'booking' && ['completed', 'cancelled'].includes((bookingOf(t, id) || {}).status);
-  const navKey = past ? 'history' : NAV_PARENT[p] || p, parent = NAV_PARENT[p] || p, nav = NAV[mode()].findIndex(n => n[0] === navKey);
+  const navKey = past ? 'history' : NAV_PARENT[p] || p, parent = NAV_PARENT[p] || p, nav = navNow().findIndex(n => n[0] === navKey);
   const moved = key !== last.key, first = last.key === null, back = !first && (last.deep && !deep || last.deep && location.hash === last.from);
   const prev = readPills(), n = alertsFor(t).length;
+  document.body.classList.toggle('nav-moved', moved && !first); // the menu highlight grows in only when the page changes
   $('#app').innerHTML = shell(t, navKey, out, n);
   slidePills(prev);
   if (first && n) $('.ring-me').classList.add('ring');
@@ -625,7 +682,7 @@ function render() {
   if (move && !reduceMotion()) {
     el.dataset.move = move;
     if (move === 'tab') { const dx = Math.sign(tabNow - tabWas.i) * 14; let x = tabs, i = 0; while ((x = x.nextElementSibling)) { x.style.setProperty('--dx', `${dx}px`); x.style.setProperty('--i', i++); x.classList.add('tab-in'); } }
-    else { el.style.setProperty('--dx', `${(nav >= last.nav ? 1 : -1) * 16}px`); cascade(el); $$('[data-count]', el).forEach(countUp); }
+    else { el.style.setProperty('--dx', `${(nav >= last.nav ? 1 : -1) * 16}px`); cascade(el); $$('[data-count]', el).forEach(countUp); settle(el); }
   }
   if (moved && move !== 'tab') window.scrollTo(0, back && scrolls[location.hash] || 0);
   if (!moved || location.hash !== last.hash) last = { key, nav, deep, page: p, id, parent, hash: location.hash, from: location.hash === last.hash ? last.from : last.hash };
@@ -633,30 +690,47 @@ function render() {
 }
 
 function alertsPanel(t) {
-  return `<div class="menu alerts" id="alerts"><div class="menu-h"><b>Notifications</b></div>${alertsFor(t).map(x => `<a class="row" href="${x.go}" ${x.act ? `data-action="${x.act}"` : ''}><span class="ricon ${x.cls}">${ic(x.icon)}</span><span class="grow"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></a>`).join('') || empty('check', 'You have no notifications.')}</div>`;
+  return `<div class="menu alerts" id="alerts"><div class="menu-h"><b>Notifications</b></div>${alertsFor(t).map(x => `<a class="row" href="${x.go}" ${x.m ? `data-m="${x.m}"` : ''} ${x.act ? `data-action="${x.act}"` : ''}><span class="ricon ${x.cls}">${ic(x.icon)}</span><span class="grow"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></a>`).join('') || empty('check', 'You have no notifications.')}</div>`;
 }
+/* The three parts of the business: Apartments, Car rental and Shuttle. The switch is in the
+   top bar on a computer and at the top of the page on a phone. A red number shows what
+   waits in a part that is not open. */
+function modeSwitch(t, where) {
+  const list = [['main', 'Apartments', 'bed'], ['rental', 'Car rental', 'car'], ['shuttle', 'Shuttle', 'bus']].filter(([k]) => hasMode(t, k));
+  if (list.length < 2) return '';
+  return `<div class="modes ${where}">${pills('modes-' + where, list.map(([k, label, icon]) => ({ k, label, icon, action: 'mode', n: k === mode() ? 0 : inMode(k, () => alertsFor(t)).length })), mode(), 'modes-p')}</div>`;
+}
+// A slim menu: icons with short names. Cars and shuttle show both sides in one list.
+function sidebar(t, navKey) {
+  // Cars and shuttle: only the pages of the side that is open. The toggle at the top changes side.
+  const rides = RIDES.includes(mode()), items = rides ? [...NAV[mode()].map(([k, label, icon]) => [k, k === 'home' ? 'Overview' : k === 'cars' ? (mode() === 'shuttle' ? 'Vehicle' : 'Cars') : label, k === 'home' ? 'dashboard' : icon]), '-', ['reports', 'Reports', 'chart']] : navNow();
+  const link = ([k, label, icon, m]) => { const on = navKey === k; return `<a href="#/${k}" ${m ? `data-m="${m}"` : ''} class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${ic(icon)}<span>${label}</span></a>`; };
+  return `<aside class="sidebar rail" aria-label="Menu"><a class="brand" href="#/${homeOf()}" aria-label="${APP_NAME}">${ic('fleet')}<b>Fleet<br>Suite</b></a>${items.map(x => x === '-' ? '<hr>' : link(x)).join('')}</aside>`;
+}
+const ROLE_NAME = { manager: 'Manager', supervisor: 'Supervisor', cleaner: 'Cleaner' };
 function shell(t, navKey, out, n) {
-  const dark = document.documentElement.dataset.theme === 'dark';
-  const both = hasRentals(t) && hasShuttle(t);
+  const dark = document.documentElement.dataset.theme === 'dark', who = me(t).name;
   return `
+  ${sidebar(t, navKey)}
   <header class="top">
-    <a class="brand" href="#/home" aria-label="${APP_NAME} home"><span class="brand-mark">${ic('car')}</span><b>${APP_NAME}</b></a>
+    ${modeSwitch(t, 'in-top')}<b class="top-name">${ic('fleet')}${APP_NAME}</b>
+    <button class="find" data-action="search">${ic('search')}<span>${'Search clients, vehicles or agreements'}</span></button>
     <div class="top-right">
-      ${both ? pills('mode', MODES.map(([k, label, icon]) => ({ k, label, icon, action: 'mode' })), mode(), 'mode') : ''}
-      <button class="bell" data-action="search" aria-label="Search">${ic('search')}</button>
+      <button class="bell find-sm" data-action="search" aria-label="Search">${ic('search')}</button>
       <div class="pop-wrap"><button class="bell ring-me" data-action="pop" data-pop="alerts" aria-label="${n ? plural(n, 'notification') : 'No notifications'}">${ic('bell')}${n ? `<em>${n}</em>` : ''}</button>${alertsPanel(t)}</div>
-      <div class="pop-wrap"><button class="acct-btn" data-action="pop" data-pop="menu" aria-label="Account menu">${avatar(t.owner)}</button>
-        <div class="menu" id="menu"><div class="menu-h"><b>${esc(t.name)}</b><small>${esc(t.city)} · Demo</small></div>
-          <a href="#/reports">${ic('chart')}Reports</a>
+      <div class="pop-wrap"><button class="acct-btn" data-action="pop" data-pop="menu" aria-label="Account menu">${avatar(who)}<span><b>${esc(who)}</b><small>${ROLE_NAME[state.session.role]}</small></span></button>
+        <div class="menu" id="menu"><div class="menu-h"><b>${esc(t.name)}</b><small>${esc(who)} · Demo</small></div>
+          ${RIDES.includes(mode()) ? `<a href="#/reports">${ic('chart')}Reports</a>` : ''}
           <button data-action="toggle-theme">${ic(dark ? 'sun' : 'moon')}${dark ? 'Light mode' : 'Dark mode'}</button>
           <button data-action="reset-demo">${ic('refresh')}Reset demo data</button>
           <button data-action="credits">${ic('image')}Photo credits</button>
           <button data-action="logout">${ic('logout')}Sign out</button></div></div>
     </div>
   </header>
-  <nav class="nav" aria-label="Main">${pills('nav-' + mode(), NAV[mode()].map(([k, label, icon]) => ({ k, label, icon, href: '#/' + k })), navKey, 'main-nav')}</nav>
+  <nav class="nav" aria-label="Main">${pills('nav-' + mode(), navNow().map(([k, label, icon]) => ({ k, label, icon, href: '#/' + k })), navKey, 'main-nav')}</nav>
   <main class="page">
-    ${out.bare ? '' : `<div class="page-head"><div class="grow">${out.back ? `<a class="back" href="${out.back}">${ic('back')}Back</a>` : ''}<h1>${esc(out.title)}</h1>${out.sub ? `<p>${esc(out.sub)}</p>` : ''}</div>${out.action || ''}</div>`}
+    ${out.back ? '' : modeSwitch(t, 'in-page')}
+    ${out.bare ? '' : `<div class="page-head"><div class="grow">${out.back ? `<a class="back" href="${out.back}">${ic('back')}Back</a>` : ''}<h1>${esc(out.title)}</h1>${out.sub ? `<p>${esc(out.sub)}</p>` : ''}</div>${out.action ? `<div class="head-acts">${out.action}</div>` : ''}</div>`}
     ${out.html}
   </main>`;
 }
@@ -669,7 +743,7 @@ const empty = (icon, text, extra = '') => `<div class="empty">${ic(icon)}<span>$
 const thumb = v => `<span class="thumb-car">${carPic(v)}</span>`;
 // Information as tiles: [icon, label, value, class]
 const facts = items => `<div class="facts">${items.filter(Boolean).map(([icon, label, value, cls = '']) => `<div class="fact ${cls}"><span class="fact-ic">${ic(icon)}</span><span><small>${label}</small><b>${value}</b></span></div>`).join('')}</div>`;
-const period = (a, b, days) => `<div class="period">${[a, b].map(([label, d, time]) => `<div><small>${label}</small><b>${fmtDate(d)}</b><span>${DAY3[parse(d).getDay()]}${time ? `, ${time}` : ''}</span></div>`).join(`<div class="period-mid"><em>${plural(days, 'day')}</em></div>`)}</div>`;
+const period = (a, b, days, unit = 'day') => `<div class="period">${[a, b].map(([label, d, time]) => `<div><small>${label}</small><b>${fmtDate(d)}</b><span>${DAY3[parse(d).getDay()]}${time ? `, ${time}` : ''}</span></div>`).join(`<div class="period-mid"><em>${plural(days, unit)}</em></div>`)}</div>`;
 const plate = v => `<span class="plate">${esc(v.plate)}</span>`;
 const bigBtn = (action, icon, label, sub, attrs = '') => `<button class="qa" data-action="${action}" ${attrs}><span class="qa-ic">${ic(icon)}</span><span><b>${label}</b><small>${sub}</small></span></button>`;
 const bookingOf = (t, id) => t.rentals.find(r => r.id === id);
@@ -681,7 +755,7 @@ const toReturn = t => t.rentals.filter(r => r.status === 'active').sort((a, b) =
 
 const speeding = (t, v) => tracker(t, v).events.find(e => e.icon === 'gauge');
 
-function alertsFor(t) {
+function vehicleAlerts(t) {
   const out = [], n = openProblems(t).length;
   const owe = mode() === 'rental' ? payingClients(t) : [];
   if (mode() === 'rental') {
@@ -704,7 +778,7 @@ function alertsFor(t) {
 }
 const greeting = t => { const h = new Date().getHours(); return `${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, ${t.owner}`; };
 
-PAGES.home = t => mode() === 'shuttle' ? shuttleHome(t) : rentalHome(t);
+PAGES.home = t => ({ shuttle: shuttleHome, rental: rentalHome })[mode()](t);
 
 const act = (action, icon, label, attrs = '', n = 0) => `<button class="act" data-action="${action}" ${attrs}><span class="act-ic">${ic(icon)}${n ? `<em>${n}</em>` : ''}</span><span>${label}</span></button>`;
 const actLink = (href, icon, label) => `<a class="act" href="${href}"><span class="act-ic">${ic(icon)}</span><span>${label}</span></a>`;
@@ -740,7 +814,7 @@ function shuttleHome(t) {
   return {
     title: greeting(t), bare: true,
     html: `${welcome(t, `${plural(today.length, 'trip')} completed today`, [[today.length, 'Trips today', '#/trips'], [sum(today, x => x.pax), 'Passengers', '#/trips'], [m.trips, 'This month', '#/reports']])}
-    <div class="acts">${act('new-trip', 'plus', 'Log a trip', 'data-main')}${act('move', 'check', 'Inspection', `data-type="check" data-vid="${v.id}"`)}${actLink('#/trips/unpaid', 'wallet', 'Payments')}${actLink('#/reports', 'chart', 'Reports')}</div>
+    <div class="acts">${act('new-trip', 'plus', 'Log a trip', 'data-main')}${actLink(`#/car/${v.id}`, 'bus', 'Vehicle')}${actLink('#/trips/unpaid', 'wallet', 'Payments')}${actLink('#/reports', 'chart', 'Reports')}</div>
     <div class="cols home"><section><div class="sec-h"><h2>Trips today</h2><a href="#/trips">View all</a></div><div class="card">${tripList(today, 'No trips recorded today.')}</div></section>
       <div class="stack">${duo([['trend', 'Income this month', Math.round(m.income), '#/reports'], ['wallet', 'Outstanding', sum(unpaid, x => x.amount), '#/trips/unpaid', unpaid.length ? 'amber' : '']])}</div></div>`,
   };
@@ -804,7 +878,7 @@ PAGES.car = (t, id, tab) => {
   const v = veh(t, id);
   if (!v) return notFound('Vehicle not found');
   const shuttle = v.type === 'shuttle', st = vStatus(t, v), a = activeRental(t, v.id);
-  const tabs = [['info', 'Details'], ['tracker', 'Tracker'], ['photos', 'Photos'], ['history', shuttle ? 'Trips' : 'History']];
+  const tabs = [['info', 'Details'], ['tracker', 'Tracker'], ...(shuttle ? [] : [['photos', 'Photos']]), ['history', shuttle ? 'Trips' : 'History']]; // the shuttle has no inspections
   const on = tabs.some(x => x[0] === tab) ? tab : 'info';
   const ns = v.lastServiceOdo + SERVICE_INTERVAL - v.odometer, dl = diffDays(TODAY_ISO, v.licenceExpiry);
   let body;
@@ -827,7 +901,7 @@ PAGES.car = (t, id, tab) => {
   return {
     title: vName(v), back: '#/cars',
     html: `<div class="hero"><div class="hero-pic">${carPic(v)}</div><div class="hero-info"><div class="flex">${chip(st.label, st.cls)}${plate(v)}</div><p>${esc(carLine(t, v))}</p>
-      ${shuttle ? `<button class="btn primary big" data-action="new-trip">${ic('route')}Log a trip</button><button class="btn big" data-action="move" data-type="check" data-vid="${v.id}">${ic('check')}Weekly inspection</button>`
+      ${shuttle ? `<button class="btn primary big" data-action="new-trip">${ic('route')}Log a trip</button>`
       : `${a ? `<button class="btn primary big" data-action="move" data-type="in" data-rid="${a.id}">${ic('flag')}Return vehicle</button>` : ''}${v.archived ? '' : `<button class="btn ${a ? '' : 'primary'} big" data-action="new-booking" data-vid="${v.id}">${ic('calendar')}New booking</button>`}`}</div></div>
       ${pills('car-tabs', tabs.map(([k, label]) => ({ k, label, href: `#/car/${v.id}/${k}` })), on, 'tabs')}<div class="stack">${body}</div>`,
   };
@@ -887,7 +961,7 @@ function docPic(c, kind) {
 const docTile = (c, kind) => c.docs[kind]
   ? `<button class="doc" data-action="doc" data-cid="${c.id}" data-kind="${kind}"><img src="${docPic(c, kind)}" alt="${esc(DOCS[kind])} of ${esc(c.name)}"><span>${esc(DOCS[kind])}</span></button>`
   : `<label class="doc add"><input type="file" accept="image/*" data-doc="${kind}" data-cid="${c.id}"><span class="doc-add">${ic('camera')}Upload</span><span>${esc(DOCS[kind])}</span></label>`;
-const clientFacts = c => facts([['phone', 'Mobile', `<a href="tel:${esc(c.phone.replace(/\s/g, ''))}">${esc(c.phone)}</a>`], ['id', 'ID or passport', esc(c.idNumber) || 'Not provided', c.idNumber ? '' : 'none'], ['shield', 'Licence number', esc(c.licence) || 'Not provided', c.licence ? '' : 'none'], ['calendar', 'Licence expiry', c.licenceExpiry ? fmtDate(c.licenceExpiry) : 'Not provided', !c.licenceExpiry ? 'none' : c.licenceExpiry < TODAY_ISO ? 'bad-fact' : ''], ['pin', 'Address', esc(c.address) || 'Not provided', c.address ? 'wide' : 'wide none']]);
+const clientFacts = (c, ride = true) => facts(ride ? [['phone', 'Mobile', `<a href="tel:${esc(c.phone.replace(/\s/g, ''))}">${esc(c.phone)}</a>`], ['id', 'ID or passport', esc(c.idNumber) || 'Not provided', c.idNumber ? '' : 'none'], ['shield', 'Licence number', esc(c.licence) || 'Not provided', c.licence ? '' : 'none'], ['calendar', 'Licence expiry', c.licenceExpiry ? fmtDate(c.licenceExpiry) : 'Not provided', !c.licenceExpiry ? 'none' : c.licenceExpiry < TODAY_ISO ? 'bad-fact' : ''], ['pin', 'Address', esc(c.address) || 'Not provided', c.address ? 'wide' : 'wide none']] : [['phone', 'Mobile', `<a href="tel:${esc(c.phone.replace(/\s/g, ''))}">${esc(c.phone)}</a>`], ['id', 'ID or passport', esc(c.idNumber) || 'Not provided', c.idNumber ? '' : 'none']]);
 
 /* ---------- Cartrack trips for one rental (dummy) ----------
    Built from the rental, so it is the same every time, and the trips add up to
@@ -1134,6 +1208,7 @@ PAGES.booking = (t, id, tab) => {
   return {
     title: c.name, sub: `${vName(v)} · ${fmtRange(r)}`, back: ui.back ? ui.back : done ? '#/history' : r.status === 'upcoming' ? '#/bookings/upcoming' : '#/bookings',
     html: `${done ? '' : `<ol class="steps">${['Booked', 'Signed', 'Handed over', 'Returned'].map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><i>${i < at ? ic('check') : i + 1}</i><span>${s}</span></li>`).join('')}</ol>`}
+    ${hereNow(t, c) ? `<a class="gbill" href="#/bill/${hereNow(t, c).id}">${ic('bed')}<span class="grow"><b>Staying in ${unitName(t, hereNow(t, c).unit)}</b><small>Open the guest bill</small></span>${ic('chev', 'go')}</a>` : ''}
     <div class="hero"><div class="hero-pic">${carPic(v)}</div><div class="hero-info">${nextStep(t, r, k)}${r.status === 'upcoming' ? `<div class="actions"><button class="btn sm ghost" data-action="edit-booking" data-rid="${r.id}">${ic('pen')}Change booking</button><button class="btn sm ghost danger" data-action="cancel-booking" data-rid="${r.id}">${ic('x')}Cancel booking</button></div>` : r.status === 'active' && r.end > TODAY_ISO ? `<div class="actions"><button class="btn sm ghost" data-action="swap" data-rid="${r.id}">${ic('swap')}Replace vehicle</button></div>` : ''}</div></div>
     ${pills('rental-tabs', tabs.map(([x, label]) => ({ k: x, label, href: `#/booking/${r.id}/${x}` })), on, 'tabs four')}<div class="stack">${body}</div>`,
   };
@@ -1148,13 +1223,16 @@ function customerRows(t) {
     return c.name.toLowerCase().includes(q) || (digits && (c.phone.replace(/\s/g, '').includes(digits) || c.idNumber.includes(digits) || plates.includes(digits)));
   }).sort((a, b) => a.name.localeCompare(b.name));
   const more = list.length - 25;
-  return (q ? `<p class="found-n">${plural(list.length, 'client')} found</p>` : '') + list.slice(0, ui.custAll ? undefined : 25).map(c => { const rs = t.rentals.filter(r => r.customerId === c.id);
-    return `<a class="row" href="#/customer/${c.id}">${avatar(c.name)}<span class="grow"><b>${esc(c.name)}</b><small>${esc(c.phone)} · ${plural(rs.length, 'rental')}</small></span>${c.flagged ? chip('Caution', 'red') : rs.some(r => r.status === 'active') ? chip('On rental', 'blue') : ''}${ic('chev', 'go')}</a>`; }).join('') + (more > 0 && !ui.custAll ? `<button class="btn big" data-action="c-all">Show all ${list.length} clients</button>` : '') + (list.length ? '' : empty('search', 'No clients match your search.'));
+  return (q ? `<p class="found-n">${plural(list.length, clientWord().toLowerCase())} found</p>` : '') + list.slice(0, ui.custAll ? undefined : 25).map(c => { const rs = t.rentals.filter(r => r.customerId === c.id);
+    return `<a class="row" href="#/customer/${c.id}">${avatar(c.name)}<span class="grow"><b>${esc(c.name)}</b><small>${esc(c.phone)} · ${plural(rs.length, 'rental')}</small></span>${c.flagged ? chip('Caution', 'red') : clientChips(t, c, rs)}${ic('chev', 'go')}</a>`; }).join('') + (more > 0 && !ui.custAll ? `<button class="btn big" data-action="c-all">Show all ${list.length}</button>` : '') + (list.length ? '' : empty('search', 'No results match your search.'));
 }
+const clientWord = () => 'Client';
+const hereNow = (t, c) => t.stays.find(s => s.cid === c.id && s.from <= TODAY_ISO && s.to > TODAY_ISO);
+const clientChips = (t, c, rs) => `${hereNow(t, c) ? chip(unitName(t, hereNow(t, c).unit), 'green') : ''}${rs.some(r => r.status === 'active') ? chip('On rental', 'blue') : ''}`;
 PAGES.customers = t => ({
   sub: plural(t.customers.length, 'client'),
-  title: 'Clients', action: `<button class="btn" data-action="new-customer">${ic('plus')}Add client</button>`,
-  html: `<div class="search">${ic('search')}<input id="cust-q" class="input" aria-label="Search clients" placeholder="Name, mobile, ID or registration" value="${esc(ui.custQ)}" autocomplete="off"></div><div class="card"><div class="list" id="cust-list">${customerRows(t)}</div></div>`,
+  title: `${clientWord()}s`, action: `<button class="btn" data-action="new-customer">${ic('plus')}Add ${clientWord().toLowerCase()}</button>`,
+  html: `<div class="search">${ic('search')}<input id="cust-q" class="input" aria-label="Search" placeholder="Name, mobile, ID or registration" value="${esc(ui.custQ)}" autocomplete="off"></div><div class="card"><div class="list" id="cust-list">${customerRows(t)}</div></div>`,
   after() { $('#cust-q').addEventListener('input', e => { ui.custQ = e.target.value; $('#cust-list').innerHTML = customerRows(t); }); },
 });
 const waLink = (c, msg) => `https://wa.me/${c.demo ? '' : intlPhone(c.phone)}?text=${encodeURIComponent(msg)}`;
@@ -1162,13 +1240,14 @@ PAGES.customer = (t, id) => {
   const c = t.customers.find(x => x.id === id);
   if (!c) return notFound('Client not found');
   const rs = t.rentals.filter(r => r.customerId === c.id).sort((a, b) => b.start.localeCompare(a.start));
+  const stays = t.stays.filter(s => s.cid === c.id).sort((a, b) => b.from.localeCompare(a.from)), onlyHotel = stays.length > 0 && !rs.length;
   return {
-    title: c.name, back: '#/customers',
+    title: c.name, back: ui.custBack || '#/customers',
     html: `${c.flagged ? `<div class="warn">${ic('alert')}<span><b>Caution:</b> ${esc(c.flagNote)}</span></div>` : ''}
-    <div class="card profile">${avatar(c.name, 'xl')}<div class="grow"><b>${plural(rs.length, 'rental')}</b><small>Client since ${fmtDate(c.since)}</small>${rs.length ? `<small>${money(sum(rs, billed))} billed in total</small>` : ''}</div>${rs.some(r => r.status === 'active') ? chip('On rental', 'blue') : ''}</div>
-    <div class="actions"><button class="btn primary" data-action="new-booking" data-cid="${c.id}">${ic('calendar')}New booking</button><button class="btn" data-action="edit-client" data-cid="${c.id}">${ic('pen')}Edit</button><a class="btn wa" href="${waLink(c, `Hi ${c.name.split(' ')[0]}, this is ${t.owner} from ${t.name}.`)}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a><a class="btn" href="tel:${esc(c.phone.replace(/\s/g, ''))}">${ic('phone')}Call</a></div>
-    <div class="cols"><div class="card"><h2>Rental history</h2>${bookingList(t, rs.slice(0, 6), 'No rentals recorded', '', 'client')}${rs.length > 6 ? `<button class="btn big" data-action="h-client" data-cid="${c.id}">View all ${rs.length} rentals</button>` : ''}</div>
-      <div class="stack"><div class="card"><h2>Details</h2>${clientFacts(c)}</div><div class="card"><h2>Documents</h2><div class="docs">${docTile(c, 'id')}${docTile(c, 'licence')}</div></div>
+    <div class="card profile">${avatar(c.name, 'xl')}<div class="grow"><b>${[stays.length && plural(stays.length, 'stay'), (rs.length || !stays.length) && plural(rs.length, 'rental')].filter(Boolean).join(', ')}</b><small>Client since ${fmtDate(c.since)}</small>${rs.length ? `<small>${money(sum(rs, billed))} billed for rentals</small>` : ''}</div><div class="chips">${clientChips(t, c, rs)}</div></div>
+    <div class="actions"><button class="btn primary" data-action="new-booking" data-cid="${c.id}">${ic(stays.length ? 'car' : 'calendar')}${stays.length ? 'Book a car' : 'New booking'}</button><button class="btn" data-action="edit-client" data-cid="${c.id}">${ic('pen')}Edit</button><a class="btn wa" href="${waLink(c, `Hi ${c.name.split(' ')[0]}, this is ${t.owner} from ${t.name}.`)}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a><a class="btn" href="tel:${esc(c.phone.replace(/\s/g, ''))}">${ic('phone')}Call</a></div>
+    <div class="cols"><div class="stack">${stays.length ? `<div class="card"><h2>Stays</h2><div class="list">${stays.map(s => `<a class="row" href="#/unit/${s.unit}"><span class="ricon">${ic('bed')}</span><span class="grow"><b>${unitName(t, s.unit)}, ${plural(diffDays(s.from, s.to), 'night')}</b><small>${fmtDate(s.from)} to ${fmtDate(s.to)}</small></span>${chip(...(s.from > TODAY_ISO ? ['Coming', 'violet'] : s.to > TODAY_ISO ? ['Staying', 'green'] : ['Left', 'grey']))}</a>`).join('')}</div></div>` : ''}${onlyHotel ? '' : `<div class="card"><h2>Rental history</h2>${bookingList(t, rs.slice(0, 6), 'No rentals recorded', '', 'client')}${rs.length > 6 ? `<button class="btn big" data-action="h-client" data-cid="${c.id}">View all ${rs.length} rentals</button>` : ''}</div>`}</div>
+      <div class="stack"><div class="card"><h2>Details</h2>${clientFacts(c, !onlyHotel)}</div><div class="card"><h2>Documents</h2><div class="docs">${docTile(c, 'id')}${onlyHotel ? '' : docTile(c, 'licence')}</div></div>
       <button class="btn ghost sm danger" data-action="toggle-flag" data-id="${c.id}">${ic('flag')}${c.flagged ? 'Remove caution' : 'Add caution note'}</button></div></div>`,
   };
 };
@@ -1264,7 +1343,7 @@ function pdfText(s) { // to the PDF's own character set; letters it does not hav
   return [...String(s ?? '').replace(/→/g, 'to')].map(c => { const n = c.codePointAt(0); if (n >= 32 && n < 127 || n >= 160 && n < 256) return c; if (PDF_CHARS[c]) return String.fromCharCode(PDF_CHARS[c]); const x = c.normalize('NFD').replace(/[̀-ͯ]/g, ''); return /^[\x20-\x7e]+$/.test(x) ? x : n < 32 ? ' ' : '?'; }).join('');
 }
 function makePdf(t, { title, number, date = nowTs(), to }) {
-  const W = 595.28, H = 841.89, L = 46, R = W - 46, pages = [], images = [], INK = [.07, .1, .11], SOFT = [.36, .42, .46], RULE = [.87, .89, .9], BRAND = mode0(t) === 'shuttle' ? [.11, .31, .85] : [.06, .46, .43];
+  const W = 595.28, H = 841.89, L = 46, R = W - 46, pages = [], images = [], INK = [.07, .1, .11], SOFT = [.36, .42, .46], RULE = [.87, .89, .9], BRAND = [.06, .46, .43];
   let ops, y;
   const f = n => Number(n.toFixed(2)), rgb = c => c.map(f).join(' ');
   const width = (s, size, bold) => [...pdfText(s)].reduce((a, c) => a + (PDF_WIDTHS[bold ? 'b' : 'n'][c.charCodeAt(0) - 32] ?? PDF_WIDE[c.charCodeAt(0)] ?? 556), 0) / 1000 * size;
@@ -1310,7 +1389,7 @@ function makePdf(t, { title, number, date = nowTs(), to }) {
   y = 80; if (to) { d.line(L, y, R, y); y += 8; d.text(L, y + 10, 'Prepared for', { size: 8.5, color: SOFT }); d.text(L, y + 24, to.name, { size: 11, bold: true }); d.text(L, y + 37, [to.phone, to.idNumber && `ID/passport ${to.idNumber}`].filter(Boolean).join(' · '), { size: 9, color: SOFT }); y += 44; }
   return d;
 }
-const mode0 = t => state.session && state.session.tenant === t.id ? state.session.mode : 'rental'; // the signing page has no session
+const mode0 = t => state.session && state.session.tenant === t.id && state.session.mode === 'shuttle' ? 'shuttle' : 'rental'; // the signing page has no session
 const when = (d, time) => `${fmtDate(d)}${time ? `, ${time}` : ''}`;
 
 async function agreementPdf(t, k) {
@@ -1371,16 +1450,35 @@ const makeDoc = async fn => { try { await fn(); toast('PDF downloaded'); } catch
 /* ==========================================================================
    LOGIN & CUSTOMER SIGNING PAGE
    ========================================================================== */
+/* A simulation of signing in. This is NOT security: the details are in this file and
+   anyone can read them. The live system checks passwords on the server. */
+const DEMO_LOGIN = { username: 'ismail', password: 'demo1234', tenant: 'ismail', mode: 'rental' };
+const ACCOUNTS = { ismail: { role: 'manager', who: 'boss' } };
 function renderLogin() {
-  const tile = (t, m) => {
-    const vs = t.vehicles.filter(x => x.type === m), [, label, icon] = MODES.find(x => x[0] === m);
-    return `<button class="side-tile" data-action="login" data-tenant="${t.id}" data-v="${m}">${carPic(vs[0])}<span class="side-cap">${ic(icon)}<span class="grow"><b>${label}</b><small>${vs.length} ${m === 'shuttle' ? 'minibus' + (vs.length > 1 ? 'es' : '') : 'vehicle' + (vs.length > 1 ? 's' : '')}</small></span>${ic('chev')}</span></button>`;
-  };
   $('#app').innerHTML = `<main class="login enter">
-    <div class="login-h"><span class="brand-mark">${ic('car')}</span><h1>${APP_NAME}</h1><p>Fleet, client and rental management.</p></div>
-    <div class="login-list">${Object.values(state.tenants).map(t => `<section class="login-card"><div class="login-who">${avatar(t.owner, 'lg')}<div><h2>${esc(t.owner)}</h2><small>${esc(t.name)}</small></div></div>
-      <div class="side-tiles">${MODES.map(x => x[0]).filter(m => t.vehicles.some(v => v.type === m)).map(m => tile(t, m)).join('')}</div></section>`).join('')}</div>
+    <div class="login-h">${ic('fleet', 'logo')}<h1>${APP_NAME}</h1><p>Car rental management</p></div>
+    <form class="login-card" id="login-form" novalidate><div><h2>Welcome back</h2><p>Sign in to manage your business.</p></div>
+      ${input('username', 'Username', `value="${DEMO_LOGIN.username}" autocapitalize="none" spellcheck="false" required`)}
+      <label class="field"><span class="label">Password</span><span class="pw"><input class="input" name="password" type="password" value="${DEMO_LOGIN.password}" autocomplete="off" required><button type="button" data-action="show-password" aria-label="Show password">${ic('eye')}</button></span></label>
+      <p class="login-err" role="alert" hidden></p>
+      <button class="btn primary big" type="submit">Sign in</button>
+      <button class="link" type="button" data-action="forgot">Forgot your password?</button></form>
     <p class="note">Demonstration version with sample data. <button class="link" data-action="credits">Photo credits</button></p></main>`;
+  const form = $('#login-form'), err = $('.login-err', form), btn = $('[type=submit]', form);
+  form.addEventListener('input', () => { err.hidden = true; });
+  form.addEventListener('submit', e => {
+    e.preventDefault(); if (btn.disabled || !validate(form)) return;
+    const name = form.elements.username.value.trim().toLowerCase(), pass = form.elements.password.value;
+    btn.disabled = true; btn.innerHTML = '<span class="spin" aria-hidden="true"></span>Signing in'; err.hidden = true;
+    setTimeout(() => { // a short wait, as if a server answers
+      if (!form.isConnected) return;
+      const a = ACCOUNTS[name]; if (a && pass === DEMO_LOGIN.password) { signIn(DEMO_LOGIN.tenant, DEMO_LOGIN.mode, a.role, a.who); return; }
+      btn.disabled = false; btn.textContent = 'Sign in'; err.textContent = 'Incorrect username or password. Please try again.'; err.hidden = false; form.elements.password.select();
+    }, reduceMotion() ? 0 : 700);
+  });
+}
+function signIn(tenant, side, role = 'manager', who = 'boss') {
+  forget(); state.session = { tenant, mode: side, role, who }; Object.assign(ui, { unitQ: '', unitF: 'all', pick: [], files: null, again: false, mon: '', payM: '' }); ui.rVeh = 'all'; ui.custQ = ''; ui.av = { from: TODAY_ISO, to: iso(addDays(3)) }; ui.h = { ...NO_FILTER }; save(); go('#/' + homeOf());
 }
 
 function renderSign(id) {
@@ -1538,7 +1636,7 @@ function openModal({ title, sub, body = '', submit, danger, tall, onSubmit, onOp
   if (onOpen) onOpen(form);
 }
 function closeModal(bd = $('#modal-root .modal-backdrop')) {
-  closePicker();
+  closePicker(); if (stale) setTimeout(refresh, 260);
   if (!bd || !bd.isConnected) return;
   if (reduceMotion()) { bd.remove(); return; }
   bd.classList.add('closing'); setTimeout(() => bd.remove(), 200);
@@ -1774,7 +1872,7 @@ function cancelModal(rid) {
 /* Breakdown or accident during a rental: the first rental ends today and a new one
    starts with another vehicle for the days that are left. */
 function swapModal(rid) {
-  const t = T(), r = bookingOf(t, rid), old = veh(t, r.vehicleId), left = diffDays(TODAY_ISO, r.end), free = fleet(t).filter(v => v.id !== old.id && !clash(t, v.id, TODAY_ISO, r.end));
+  const t = T(), r = bookingOf(t, rid), old = veh(t, r.vehicleId), left = diffDays(TODAY_ISO, r.end), free = ofType(t, 'rental').filter(v => v.id !== old.id && !clash(t, v.id, TODAY_ISO, r.end));
   openModal({
     title: 'Replace vehicle', sub: `${esc(cust(t, r.customerId).name)} · ${plural(left, 'day')} remaining`, submit: free.length ? 'Replace vehicle' : '',
     body: free.length ? `${field('Reason', choice('why', [['Breakdown', 'Breakdown'], ['Accident', 'Accident'], ['Client request', 'Client request']], 'Breakdown'))}${odoInput('odoOld', `${esc(old.model)} odometer (km)`, Math.max(old.odometer, tracker(t, old).odometer), old.odometer)}
@@ -1842,18 +1940,20 @@ function filterList(inp) {
 function searchAll(t, text) {
   const q = text.trim().toLowerCase(), d = flat(q); if (q.length < 2) return null;
   const has = (...x) => x.some(y => String(y || '').toLowerCase().includes(q) || (d.length > 1 && flat(y).includes(d)));
-  const out = [['Vehicles', fleet(t).filter(v => has(vName(v), v.plate)).map(v => `<a class="row" href="#/car/${v.id}">${thumb(v)}<span class="grow"><b>${esc(vName(v))}</b><small>${esc(v.plate)} · ${esc(carLine(t, v))}</small></span></a>`)]];
-  if (mode() === 'rental') {
-    out.unshift(['Clients', t.customers.filter(c => has(c.name, c.phone, c.idNumber)).map(c => `<a class="row" href="#/customer/${c.id}">${avatar(c.name)}<span class="grow"><b>${esc(c.name)}</b><small>${esc(c.phone)}</small></span></a>`)]);
+  const m = mode(), main = m === 'main', boss = isRole('manager'), out = main && !boss ? [] : [['Vehicles', fleet(t).filter(v => has(vName(v), v.plate)).map(v => `<a class="row" href="#/car/${v.id}">${thumb(v)}<span class="grow"><b>${esc(vName(v))}</b><small>${esc(v.plate)} · ${esc(carLine(t, v))}</small></span></a>`)]];
+  if (main) out.unshift(['Units', t.units.filter(u => has(uName(u), u.meter, u.b)).map(u => `<a class="row" href="#/unit/${u.id}"><span class="ricon">${ic('bed')}</span><span class="grow"><b>${uName(u)}</b><small>${esc((taken(t, u) || { name: 'Vacant' }).name)}</small></span>${chip(...unitState(t, u))}</a>`)], ['Guests', t.stays.filter(s => s.to >= TODAY_ISO && has(s.name, s.ref)).sort((a, b) => a.from.localeCompare(b.from)).map(s => `<a class="row" href="#/unit/${s.unit}">${avatar(s.name)}<span class="grow"><b>${esc(s.name)}</b><small>${unitName(t, s.unit)} · ${fmtDate(s.from)} to ${fmtDate(s.to)}</small></span></a>`)], ['Staff', t.staff.filter(s => has(s.name)).map(s => `<a class="row" href="#/person/${s.id}">${avatar(s.name)}<span class="grow"><b>${esc(s.name)}</b><small>${s.role}</small></span></a>`)], ['Lost items', t.lost.filter(x => has(x.item, x.guest)).map(x => `<a class="row" href="#/units/lost"><span class="ricon">${ic('bag')}</span><span class="grow"><b>${esc(x.item)}</b><small>${unitName(t, x.unit)} · ${fmtDate(x.at)}</small></span></a>`)]);
+  if (m === 'rental' || main && boss) out[main ? 'push' : 'unshift']([`${clientWord()}s`, t.customers.filter(c => has(c.name, c.phone, c.idNumber)).map(c => `<a class="row" href="#/customer/${c.id}">${avatar(c.name)}<span class="grow"><b>${esc(c.name)}</b><small>${esc(c.phone)}</small></span>${clientChips(t, c, t.rentals.filter(r => r.customerId === c.id))}</a>`)]);
+  if (m === 'rental' || main && boss) {
     const rank = { active: 0, upcoming: 1, completed: 2, cancelled: 3 };
     out.push(['Rentals', t.rentals.filter(r => has(contractOf(t, r).number, cust(t, r.customerId).name, veh(t, r.vehicleId).plate, vName(veh(t, r.vehicleId)))).sort((a, b) => rank[a.status] - rank[b.status] || b.start.localeCompare(a.start)).map(r => rentalRow(t, r))]);
-  } else out.push(['Trips', shuttleTrips(t).filter(x => has(x.from, x.to, x.client)).map(x => `<a class="row" href="#/trips"><span class="ricon">${ic('route')}</span><span class="grow"><b>${esc(x.from)} → ${esc(x.to)}</b><small>${fmtShort(x.date)} · ${money(x.amount)}</small></span></a>`)]);
+  }
+  if (m === 'shuttle' || main && boss) out.push(['Shuttle trips', shuttleTrips(t).filter(x => has(x.from, x.to, x.client)).map(x => `<a class="row" href="#/trips"><span class="ricon">${ic('route')}</span><span class="grow"><b>${esc(x.from)} → ${esc(x.to)}</b><small>${fmtShort(x.date)} · ${money(x.amount)}</small></span></a>`)]);
   return out.filter(g => g[1].length);
 }
 function searchModal() {
   const t = T();
   openModal({
-    title: 'Search', tall: true, body: `<div class="search">${ic('search')}<input class="input" id="all-q" type="search" aria-label="Search" placeholder="${mode() === 'rental' ? 'Client, vehicle, registration or agreement number' : 'Vehicle or trip'}" autocomplete="off"></div><div id="all-out"></div>`,
+    title: 'Search', tall: true, body: `<div class="search">${ic('search')}<input class="input" id="all-q" type="search" aria-label="Search" placeholder="${{ main: 'Unit, guest, staff or lost item', rental: 'Client, vehicle, registration or agreement number', shuttle: 'Vehicle or trip' }[mode()]}" autocomplete="off"></div><div id="all-out"></div>`,
     onOpen(form) {
       const q = $('#all-q', form), draw = () => { const g = searchAll(t, q.value); $('#all-out').innerHTML = g === null ? '<p class="note center">Enter at least two characters.</p>' : g.map(([name, rows]) => `<p class="found-n">${name} (${rows.length})</p><div class="list">${rows.slice(0, 5).join('')}</div>`).join('') || empty('search', 'No results match your search.'); };
       q.addEventListener('input', draw); draw(); q.focus();
@@ -1920,15 +2020,16 @@ const clientMatch = (c, q) => { const x = q.trim().toLowerCase(), d = x.replace(
 const timeClash = (t, vid, from, fromAt, to, toAt, skip) => takenList(t, vid, skip).find(x => x.r && ((x.end === from && (x.r.endTime || '09:00') > fromAt) || (x.start === to && (x.r.startTime || '09:00') < toAt)));
 
 // edit: the id of a booking to change instead of making a new one
-function bookingModal({ vid, cid, from, to, edit } = {}) {
-  const t = T(), cars = fleet(t), DAYS = 3, was = edit && bookingOf(t, edit), given = !!from;
+function bookingModal({ vid, cid, from, to, edit, sid } = {}) {
+  const guest = sid && T().stays.find(s => s.id === sid);
+  const t = T(), cars = ofType(t, 'rental'), DAYS = 3, was = edit && bookingOf(t, edit), given = !!from;
   if (was) ({ vehicleId: vid, customerId: cid, start: from, end: to } = was);
   if (!from) { // for a chosen vehicle, start on the first day it is available
     let d = 0; if (vid) while (d < 90 && clash(t, vid, iso(addDays(d)), iso(addDays(d + DAYS)))) d++;
     from = iso(addDays(d));
   }
   const next = vid && freeUntil(t, vid, from), usual = iso(addDays(DAYS, parse(from)));
-  const b = { from, to: to || (next && next < usual ? next : usual), vid: vid || '', cid: cid || '', isNew: false, name: '', phone: '', idNumber: '', licenceExpiry: '', docs: {}, rate: was ? was.rate : null, startTime: (was && was.startTime) || '09:00', endTime: (was && was.endTime) || '09:00', q: '', cq: '', type: 'all' };
+  const b = { from, to: to || (next && next < usual ? next : usual), vid: vid || '', cid: cid || '', isNew: !!guest && !cid, name: guest ? guest.name : '', phone: '', idNumber: '', licenceExpiry: '', docs: {}, rate: was ? was.rate : null, startTime: (was && was.startTime) || '09:00', endTime: (was && was.endTime) || '09:00', q: '', cq: '', type: 'all' };
   let step = was ? 3 : given ? (vid ? 2 : 1) : 0, form;
   const days = () => (b.from && b.to ? diffDays(b.from, b.to) : 0), taken = v => clash(t, v.id, b.from, b.to, edit) || timeClash(t, v.id, b.from, b.startTime, b.to, b.endTime, edit), isFree = v => !taken(v), car = () => veh(t, b.vid), client = () => t.customers.find(c => c.id === b.cid);
   const missing = () => b.isNew ? [...(b.idNumber.trim() ? [] : ['ID or passport number']), ...docsMissing({ docs: {}, licenceExpiry: b.licenceExpiry }, b.docs, b.to)] : docsMissing({ ...client(), licenceExpiry: b.licenceExpiry || client().licenceExpiry }, b.docs, b.to);
@@ -2022,7 +2123,7 @@ function bookingModal({ vid, cid, from, to, edit } = {}) {
         show(3, 1); return false;
       }
       if (!isFree(car())) { toast('This vehicle is no longer available for the selected dates.', 'error'); show(1, -1); return false; }
-      const miss = missing(), c = b.isNew ? addCustomer(t, b.name, b.phone, b.idNumber, b.docs, b.licenceExpiry) : client();
+      const miss = missing(), c = b.isNew ? addCustomer(t, b.name, b.phone, b.idNumber, b.docs, b.licenceExpiry) : client(); if (guest) guest.cid = c.id;
       if (!b.isNew) { Object.assign(c.docs, b.docs); if (b.licenceExpiry) c.licenceExpiry = b.licenceExpiry; }
       if (was) { // a signed agreement no longer matches once the details change
         const k = contractOf(t, was), same = was.vehicleId === b.vid && was.customerId === c.id && was.start === b.from && was.end === b.to && was.rate === b.rate && was.startTime === b.startTime && was.endTime === b.endTime;
@@ -2062,30 +2163,26 @@ function customerModal(cid) {
     },
   });
 }
-function tripModal() {
-  const t = T(), vs = fleet(t), now = new Date(), routes = ROUTES.slice(0, 4);
+function tripModal(sid) {
+  const t = T(), guest = sid && t.stays.find(s => s.id === sid), vs = ofType(t, 'shuttle'), now = new Date();
   openModal({
-    title: 'Log a trip', submit: 'Save trip',
-    body: `${field('Route', `<div class="routes">${routes.map((r, i) => `<label><input type="radio" name="route" value="${i}" ${i ? '' : 'checked'}><span>${esc(r[0])} → ${esc(r[1])}</span></label>`).join('')}<label><input type="radio" name="route" value="other"><span>Other route</span></label></div>`)}
-      <div class="reveal" id="other" hidden>${input('from', 'From', 'data-rule="text" maxlength="60" required')}${input('to', 'To', 'data-rule="text" maxlength="60" required')}${input('km', 'Distance (km)', 'type="number" inputmode="numeric" min="1" max="3000" data-km required')}</div>
-      <div class="two">${input('amount', 'Fare (R)', `${cash(50000)} value="${routes[0][3]}" required`)}${field('Passengers', `<div class="stepper"><button type="button" data-action="step" data-d="-1" aria-label="Fewer">−</button><input name="pax" type="number" min="1" max="60" value="1" required aria-label="Passengers"><button type="button" data-action="step" data-d="1" aria-label="More">+</button></div>`)}</div>
-      ${field('Payment', choice('paid', [...METHODS, ['', 'Unpaid']], 'Cash'))}
+    title: guest ? 'Shuttle trip' : 'Log a trip', sub: guest ? esc(guest.name) : '', submit: 'Save trip',
+    body: `<div class="two">${input('from', 'From', 'data-rule="text" maxlength="60" placeholder="Rosebank" required')}${input('to', 'To', 'data-rule="text" maxlength="60" placeholder="OR Tambo Airport" required')}</div>
+      <div class="two">${input('km', 'Distance (km)', 'type="number" inputmode="numeric" min="1" max="3000" data-km required')}${input('amount', 'Fare (R)', `${cash(50000)} required`)}</div>
+      ${field('Passengers', `<div class="stepper"><button type="button" data-action="step" data-d="-1" aria-label="Fewer">−</button><input name="pax" type="number" min="1" max="60" value="1" required aria-label="Passengers"><button type="button" data-action="step" data-d="1" aria-label="More">+</button></div>`)}
+      ${field('Payment', choice('paid', [...METHODS, ['', guest ? 'On the bill' : 'Unpaid']], guest ? '' : 'Cash'))}
       ${vs.length > 1 ? `<label class="field"><span class="label">Vehicle</span><select class="input" name="vehicleId">${vs.map(v => `<option value="${v.id}">${esc(vName(v))} · ${esc(v.plate)}</option>`).join('')}</select></label>` : `<input type="hidden" name="vehicleId" value="${vs[0].id}">`}
       <details class="fold"><summary>${ic('chev')}Change date and time</summary><div class="two">${input('date', 'Date', `type="date" value="${TODAY_ISO}" max="${TODAY_ISO}" data-max-msg="The trip date cannot be in the future." required`)}${input('time', 'Time', `type="time" value="${pad(now.getHours())}:${pad(now.getMinutes())}"`)}</div></details>`,
-    onOpen(form) {
-      const f = form.elements;
-      $$('input[name=route]', form).forEach(x => x.addEventListener('change', () => { const other = f.route.value === 'other'; $('#other').hidden = !other; f.amount.value = other ? '' : routes[f.route.value][3]; if (other) f.from.focus(); }));
-    },
+    onOpen(form) { form.elements.from.focus(); },
     onSubmit(d, form) {
-      const r = d.route === 'other' ? [d.from.trim(), d.to.trim(), Number(d.km) || 0] : routes[d.route];
-      if (r[0].toLowerCase() === r[1].toLowerCase()) return failField(form, 'to', 'The start and end of the trip cannot be the same.');
-      t.trips.push({ id: uid('t'), vehicleId: d.vehicleId, date: d.date || TODAY_ISO, time: d.time || '12:00', from: r[0], to: r[1], km: r[2], amount: Number(d.amount), pax: Number(d.pax), client: 'Walk-in', paid: !!d.paid, method: d.paid });
-      veh(t, d.vehicleId).odometer += r[2] * 2;
+      const from = d.from.trim(), to = d.to.trim(), km = Number(d.km);
+      if (flat(from) === flat(to)) return failField(form, 'to', 'The start and end of the trip cannot be the same.');
+      t.trips.push({ id: uid('t'), vehicleId: d.vehicleId, date: d.date || TODAY_ISO, time: d.time || '12:00', from, to, km, amount: Number(d.amount), pax: Number(d.pax), client: guest ? guest.name : 'Walk-in', ...(guest ? { bid: guest.id } : {}), paid: !!d.paid, method: d.paid });
+      veh(t, d.vehicleId).odometer += km * 2;
       commit(); toast('Trip recorded'); render();
     },
   });
 }
-
 function expenseModal() {
   const t = T(), vs = fleet(t), on = ui.rVeh;
   openModal({
@@ -2144,16 +2241,32 @@ const CREDITS = [
 ];
 
 /* ==========================================================================
+   ONE BUSINESS
+   Travel Suite also runs apartments with staff roles. FleetSuite is one car hire
+   business with one manager, so these stay simple.
+   ========================================================================== */
+const isRole = r => r === 'manager';
+const me = t => ({ id: 'boss', name: t.owner });
+function inMode(m, fn) { const was = state.session.mode; state.session.mode = m; try { return fn(); } finally { state.session.mode = was; } }
+const alertsFor = t => vehicleAlerts(t);
+const unitName = () => '';
+
+/* ==========================================================================
    ACTIONS (event delegation)
    ========================================================================== */
 const go = hash => { if (location.hash === hash) render(); else location.hash = hash; };
 const ACTIONS = {
-  'login': el => { state.session = { tenant: el.dataset.tenant, mode: el.dataset.v }; ui.rVeh = 'all'; ui.custQ = ''; ui.av = { from: TODAY_ISO, to: iso(addDays(3)) }; ui.h = { ...NO_FILTER }; save(); go('#/home'); },
-  'mode': el => { if (el.dataset.v === mode()) return; state.session.mode = el.dataset.v; ui.rVeh = 'all'; ui.h = { ...NO_FILTER }; save(); go('#/home'); },
-  'logout': () => { state.session = null; save(); go('#/'); },
+  'show-password': el => { const i = $('input', el.parentElement), show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.classList.toggle('on', show); el.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); },
+  'forgot': () => toast('In the live system, a reset link is sent by email.'),
+  'mode': el => {
+    const v = el.dataset.v === 'ride' ? ride(T()) : el.dataset.v; if (v === mode()) { if (route().page !== homeOf()) go('#/' + homeOf()); return; }
+    setMode(v); ui.rVeh = 'all'; ui.h = { ...NO_FILTER }; save(); const to = '#/' + homeOf(); if (location.hash === to) { forget(); render(); } else go(to);
+  },
+  'account': el => { const f = $('#login-form'); f.elements.username.value = el.dataset.v; f.elements.password.value = DEMO_LOGIN.password; $$('.accounts button').forEach(b => b.classList.toggle('on', b === el)); },
+  'logout': () => { forget(); state.session = null; save(); go('#/'); },
   'pop': el => { const m = $('#' + el.dataset.pop), open = !m.classList.contains('open'); $$('.menu.open').forEach(x => x.classList.remove('open')); m.classList.toggle('open', open); },
-  'toggle-theme': () => { const d = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = d; try { localStorage.setItem('fleethub-theme', d); } catch (e) { /* ignore */ } render(); },
-  'reset-demo': () => openModal({ title: 'Reset demo data?', sub: 'All changes will be removed and the original sample data restored.', submit: 'Reset data', danger: true, onSubmit() { const s = state.session; state = seedData(); state.session = s; save(); toast('Demo data reset'); go('#/home'); } }),
+  'toggle-theme': () => { const d = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = d; try { localStorage.setItem('fleetsuite-theme', d); } catch (e) { /* ignore */ } render(); },
+  'reset-demo': () => openModal({ title: 'Reset demo data?', sub: 'All changes will be removed and the original sample data restored.', submit: 'Reset data', danger: true, onSubmit() { const s = state.session; state = { ...seedData(), made: Date.now() }; state.session = s; save(); toast('Demo data reset'); go('#/' + homeOf()); } }),
   'credits': () => openModal({ title: 'Photo credits', sub: 'Source images: Wikimedia Commons. Backgrounds and number plates have been removed. Images show similar models.', body: `<div class="list">${CREDITS.map(c => `<div class="row"><span class="grow"><b>${esc(c.car)}</b><small>${esc(c.author)} · ${c.url ? `<a href="${c.url}" target="_blank" rel="noopener">${c.licence}</a>` : c.licence} · <a href="${c.page}" target="_blank" rel="noopener">Original</a></small></span></div>`).join('')}</div>` }),
   'close-modal': () => closeModal(),
   'open-booking': el => { closeModal(); go(`#/booking/${el.dataset.rid}`); },
@@ -2248,7 +2361,9 @@ document.addEventListener('click', e => {
   if (!e.target.closest('.pop-wrap') || e.target.closest('.menu a, .menu button')) $$('.menu.open').forEach(x => x.classList.remove('open'));
   const link = e.target.closest('a[href]'); tapped = link && link.querySelector('.thumb-car img, .pic img, .thumb-car .nopic, .pic .nopic'); // the picture that grows into the next page
   // History in the nav always starts a new search. The Back link keeps the last one.
-  if (e.target.closest('.main-nav a[href="#/history"], .card-h a[href="#/history"]')) { ui.h = { ...NO_FILTER }; if (location.hash === '#/history') render(); }
+  if (e.target.closest('.main-nav a[href="#/history"], .sidebar a[href="#/history"], .card-h a[href="#/history"]')) { ui.h = { ...NO_FILTER }; if (location.hash === '#/history') render(); }
+  if (link && link.dataset.m) { setMode(link.dataset.m); save(); if (location.hash === link.getAttribute('href')) { forget(); render(); } }
+  if (link && link.matches('.back') && step > 0 && trail[step - 1] === link.getAttribute('href')) { e.preventDefault(); history.back(); return; }
   const el = e.target.closest('[data-action]');
   if (el && ACTIONS[el.dataset.action]) { e.preventDefault(); ACTIONS[el.dataset.action](el); }
 });
@@ -2274,4 +2389,3 @@ function toast(msg, type = 'ok') {
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, 2800);
 }
 
-render();
